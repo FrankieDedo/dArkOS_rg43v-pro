@@ -3,7 +3,10 @@
 applewin
 ardens
 arduous
+armgba
+armn64
 atari800
+azahar
 a5200
 b2
 bk
@@ -47,6 +50,7 @@ handy
 hatari
 hatarib
 libgametank
+lowresnx
 mame
 mame2000
 mame2003
@@ -105,6 +109,7 @@ snes9x2005
 snes9x2010
 stella
 stella2014
+superwhizkid
 swanstation
 theodore
 tgbdual

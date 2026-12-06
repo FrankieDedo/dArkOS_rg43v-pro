@@ -150,7 +150,7 @@ done <needed_dev_packages.txt
 # Symlink fix for DRM headers
 sudo chroot ${CHROOT_DIR}/ bash -c "ln -s /usr/include/libdrm/ /usr/include/drm"
 
-sudo chroot ${CHROOT_DIR}/ ldconfig
+sudo chroot ${CHROOT_DIR}/ ldconfig -X
 
 # Install meson
 sudo chroot ${CHROOT_DIR}/ bash -c "git clone https://github.com/mesonbuild/meson.git && ln -s /meson/meson.py /usr/bin/meson"
@@ -178,6 +178,10 @@ sudo chroot ${CHROOT_DIR}/ bash -c "cd /home/ark &&
   mkdir -p /usr/include/go2 &&
   cp -L src/*.h /usr/include/go2/
   "
+
+# Add GCC-14 and G++-14 as available alternatives
+sudo chroot ${CHROOT_DIR}/ bash -c "update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 -20"
+sudo chroot ${CHROOT_DIR}/ bash -c "update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 -20"
 
 echo "Development environment build completed. It can be entered by issuing command sudo chroot ${CHROOT_DIR}."
 ) 2>&1 | tee -a builddevenv.log

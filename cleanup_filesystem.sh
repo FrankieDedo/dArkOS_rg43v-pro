@@ -9,8 +9,8 @@ call_chroot "rm -rf /home/ark/${CHIPSET}_core_builds"
 # Remove SDL 1.2 headers installed to /usr/local by sdl12-compat (linapplesa build)
 sudo rm -rf Arkbuild/usr/local/include/SDL/
 
-# Pin our custom rkmpp/rkrga ffmpeg so apt upgrades don't replace it.
-if [[ "$BUILD_RKMPP_FFMPEG" == "y" ]]; then
+# Pin the custom ffmpeg (our rkmpp/rkrga build, or upstream's rk3566 build) so apt upgrades don't replace it.
+if [[ "$BUILD_RKMPP_FFMPEG" == "y" ]] || [[ "${CHIPSET}" == "rk3566" ]]; then
   call_chroot "apt-mark hold ffmpeg"
 fi
 call_chroot "apt remove -y autotools-dev \
@@ -39,6 +39,7 @@ call_chroot "apt remove -y autotools-dev \
   libfreetype-dev \
   libfribidi-dev \
   libglew-dev \
+  libglfw3-dev \
   libjpeg62-turbo-dev \
   libluajit-5.1-dev \
   libmad0-dev \
@@ -56,6 +57,7 @@ call_chroot "apt remove -y autotools-dev \
   libsdl2-image-dev \
   libsdl2-mixer-dev \
   libsdl2-ttf-dev \
+  libshaderc-dev \
   libslirp-dev \
   libsm-dev \
   libsoxr-dev \
@@ -110,9 +112,9 @@ fi
 
 while read NEEDED_PACKAGE; do
   if [[ ! "$NEEDED_PACKAGE" =~ ^# ]]; then
-    # Skip apt's ffmpeg when we built our own rkmpp ffmpeg, otherwise this
-    # loop reinstalls it and overwrites our custom binaries/libraries.
-    if [[ "$BUILD_RKMPP_FFMPEG" == "y" ]] && [[ "$NEEDED_PACKAGE" == "ffmpeg" ]]; then
+    # Skip apt's ffmpeg when we built our own (rkmpp ffmpeg, or upstream's rk3566 build),
+    # otherwise this loop reinstalls it and overwrites our custom binaries/libraries.
+    if [[ "$NEEDED_PACKAGE" == "ffmpeg" ]] && { [[ "$BUILD_RKMPP_FFMPEG" == "y" ]] || [[ "$CHIPSET" == *"3566"* ]]; }; then
       continue
     fi
     install_package 64 ${NEEDED_PACKAGE}
@@ -128,11 +130,12 @@ if [[ "$BUILD_BLUEALSA" == "y" ]]; then
       protect_package 64 ${BLUETOOTH_NEEDED_PACKAGE}
     fi
   done <bluetooth_needed_packages.txt
+  call_chroot "systemctl disable watchforbtaudio bluetooth bluealsa"
 fi
 
 if [[ "${BUILD_ARMHF}" == "y" ]]; then
   cd Arkbuild/usr/lib/arm-linux-gnueabihf
-  for LIB in libEGL.so libEGL.so.1 libGLES_CM.so libGLES_CM.so.1 libGLESv1_CM.so libGLESv1_CM.so.1 libGLESv1_CM.so.1.1.0 libGLESv2.so libGLESv2.so.2 libGLESv2.so.2.0.0 libGLESv2.so.2.1.0 libGLESv3.so libGLESv3.so.3 libgbm.so libgbm.so.1 libgbm.so.1.0.0 libmali.so libmali.so.1 libMaliOpenCL.so libOpenCL.so libwayland-egl.so libwayland-egl.so.1 libwayland-egl.so.1.0.0
+  for LIB in libEGL.so libEGL.so.1 libEGL.so.1.1.0 libGLES_CM.so libGLES_CM.so.1 libGLESv1_CM.so libGLESv1_CM.so.1 libGLESv1_CM.so.1.1.0 libGLESv2.so libGLESv2.so.2 libGLESv2.so.2.0.0 libGLESv2.so.2.1.0 libGLESv3.so libGLESv3.so.3 libgbm.so libgbm.so.1 libgbm.so.1.0.0 libmali.so libmali.so.1 libMaliOpenCL.so libwayland-egl.so libwayland-egl.so.1 libwayland-egl.so.1.0.0
   do
     sudo rm -fv ${LIB}
     sudo ln -sfv libMali.so ${LIB}
@@ -160,7 +163,7 @@ cd Arkbuild/usr/lib/aarch64-linux-gnu
 # Remove any Mesa EGL/GLES files that may have been pulled in by other -dev packages
 sudo rm -f libEGL_mesa.so* libGLX_mesa.so* libGLESv1_CM.so.1.2.* libGLESv2.so.2.1.*
 sudo rm -f libGL.so* libGLX.so* libGLdispatch.so* libGLX_indirect.so*
-for LIB in libEGL.so libEGL.so.1 libEGL.so.1.1.0 libGLES_CM.so libGLES_CM.so.1 libGLESv1_CM.so libGLESv1_CM.so.1 libGLESv1_CM.so.1.1.0 libGLESv2.so libGLESv2.so.2 libGLESv2.so.2.0.0 libGLESv2.so.2.1.0 libGLESv3.so libGLESv3.so.3 libgbm.so libgbm.so.1 libgbm.so.1.0.0 libmali.so libmali.so.1 libMaliOpenCL.so libOpenCL.so libwayland-egl.so libwayland-egl.so.1 libwayland-egl.so.1.0.0
+for LIB in libEGL.so libEGL.so.1 libEGL.so.1.1.0 libGLES_CM.so libGLES_CM.so.1 libGLESv1_CM.so libGLESv1_CM.so.1 libGLESv1_CM.so.1.1.0 libGLESv2.so libGLESv2.so.2 libGLESv2.so.2.0.0 libGLESv2.so.2.1.0 libGLESv3.so libGLESv3.so.3 libgbm.so libgbm.so.1 libgbm.so.1.0.0 libmali.so libmali.so.1 libMaliOpenCL.so libwayland-egl.so libwayland-egl.so.1 libwayland-egl.so.1.0.0
 do
   sudo rm -fv ${LIB}
   sudo ln -sfv libMali.so ${LIB}
@@ -169,7 +172,7 @@ cd ../../../../
 
 # build_ffmpeg.sh installs the rkrga librga to /usr/lib (meson default) but the
 # dynamic linker only looks in the multiarch path. Mirror both copies.
-if [[ "$BUILD_RKMPP_FFMPEG" == "y" ]] && ls Arkbuild/usr/lib/librga.so* >/dev/null 2>&1; then
+if ls Arkbuild/usr/lib/librga.so* >/dev/null 2>&1; then
   sudo cp -av Arkbuild/usr/lib/librga.so* Arkbuild/usr/lib/aarch64-linux-gnu/
 fi
 
@@ -189,7 +192,7 @@ call_chroot "ln -sfv /usr/lib/aarch64-linux-gnu/bin/sdl2-config /usr/bin/sdl2-co
 # Ensure sdl-image is symlinked properly
 call_chroot "rm /lib/libSDL_image-1.2.so.0"
 call_chroot "cd /lib && ln -sf $(find /lib/ -name libSDL_image-1.2.so.0.* | head -n 1) /lib/libSDL_image-1.2.so.0"
-call_chroot "ldconfig"
+call_chroot "ldconfig -X"
 
 # Re-create Mali symlinks for 32-bit armhf AFTER ldconfig, which regenerates versioned
 # symlinks from any Mesa .so files that were pulled in as apt dependencies.
@@ -227,9 +230,18 @@ sudo rm -rf Arkbuild/var/log/journal
 sudo rm Arkbuild/usr/sbin/policy-rc.d
 sudo rm -f Arkbuild/etc/resolv.conf
 sudo rm -f Arkbuild/etc/network/interfaces
+sudo rm -f Arkbuild/etc/dpkg/dpkg.cfg.d/01-darkos-slim
 sudo rm -rf Arkbuild/usr/share/man/*
 #for i in {1..8}; do sudo mkdir -p Arkbuild/usr/share/man/man"$i"; done
 sudo rm -rf Arkbuild/var/lib/apt/lists/*
 sudo rm -f Arkbuild/var/log/*.log
 sudo rm -f Arkbuild/var/log/apt/*.log
 sudo rm -f Arkbuild/tmp/reboot-needed
+if [[ "${CHIPSET}" == "rk3566" ]]; then
+  sudo rm -f Arkbuild/usr/share/vulkan/icd.d/*_icd.*
+  # Ensure libvulkan is symlinked properly
+  call_chroot "find /usr/lib/aarch64-linux-gnu -type f -name 'libvulkan.so*' -not -name 'libvulkan.so.1.3.274' -delete"
+  call_chroot "rm -f /usr/lib/aarch64-linux-gnu/libvulkan.so.1 /usr/lib/aarch64-linux-gnu/libvulkan.so"
+  call_chroot "ln -sf /usr/lib/aarch64-linux-gnu/libvulkan.so.1.3.274 /usr/lib/aarch64-linux-gnu/libvulkan.so.1"
+  call_chroot "ln -sf /usr/lib/aarch64-linux-gnu/libvulkan.so.1 /usr/lib/aarch64-linux-gnu/libvulkan.so"
+fi

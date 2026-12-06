@@ -2,11 +2,18 @@
 
 # Create extlinux.conf
 sudo mkdir -p ${mountpoint}/extlinux
+
+if [[ "$UNIT" == "miniloong" ]]; then
+  ROTATE_HZ=" panel_miniloong_pocket1.preferred_refresh_hz=60 fbcon=rotate:3"
+else
+  ROTATE_HZ=""
+fi
+
 cat <<EOF | sudo tee ${mountpoint}/extlinux/extlinux.conf
 LABEL ArkOS
   LINUX /Image
   FDT /${UNIT_DTB}.dtb
-  APPEND root=/dev/mmcblk1p4 initrd=/uInitrd rootwait rw fsck.repair=yes quiet splash vt.global_cursor_default=0 net.ifnames=0 console=tty1 plymouth.ignore-serial-consoles consoleblank=0 loglevel=5 video=HDMI-A-1:1280x720@60
+  APPEND root=/dev/mmcblk1p4 initrd=/uInitrd rootwait rw fsck.repair=yes quiet splash vt.global_cursor_default=0 net.ifnames=0${ROTATE_HZ} console=tty1 plymouth.ignore-serial-consoles consoleblank=0 loglevel=5 video=HDMI-A-1:1280x720@60
 EOF
 
 #sudo cp logo.bmp ${mountpoint}/
@@ -41,17 +48,24 @@ else
   sudo cp audio/.asoundrc.${CHIPSET} Arkbuild/home/ark/.asoundrc
   sudo cp audio/.asoundrcbak.${CHIPSET} Arkbuild/home/ark/.asoundrcbak
 fi
+sudo cp audio/99-hdmi-audio.rules Arkbuild/etc/udev/rules.d/99-hdmi-audio.rules
+sudo cp audio/.asoundrchdmi Arkbuild/home/ark/.asoundrchdmi
 sudo cp audio/.asoundrcbt.${CHIPSET} Arkbuild/home/ark/.asoundrcbt
+sudo cp audio/audio-switch.sh Arkbuild/usr/local/bin/audio-switch.sh
+sudo cp audio/headphone-audio-switch.sh Arkbuild/usr/local/bin/headphone-audio-switch.sh
 sudo chroot Arkbuild/ bash -c "chown ark:ark /home/ark/.asoundrc*"
 sudo chroot Arkbuild/ bash -c "ln -sfv /home/ark/.asoundrc /etc/asound.conf"
 sudo chroot Arkbuild/ bash -c "cp -fv /usr/share/alsa/alsa.conf /usr/share/alsa/alsa.conf.mednafen"
 sudo chroot Arkbuild/ bash -c "sed -i '/\"\~\/.asoundrc\"/s//\"\~\/.asoundrc.mednafen\"/' /usr/share/alsa/alsa.conf.mednafen"
 
-# Sleep script and set default SuspendState to freeze
+# Sleep script and set default SuspendState to mem
 sudo mkdir -p Arkbuild/usr/lib/systemd/system-sleep
 sudo cp scripts/sleep.${CHIPSET} Arkbuild/usr/lib/systemd/system-sleep/sleep
+if [[ "$UNIT" == "miniloong" ]]; then
+  sudo sed -i '/RestoreSettingsOnWake/a\    \/usr\/local\/bin\/miniloong-led-mode.sh &' Arkbuild/usr/lib/systemd/system-sleep/sleep
+fi
 sudo chmod 777 Arkbuild/usr/lib/systemd/system-sleep/sleep
-sudo sed -i "/SuspendState\=/c\SuspendState\=freeze" Arkbuild/etc/systemd/sleep.conf
+sudo sed -i "/SuspendState\=/c\SuspendState\=mem" Arkbuild/etc/systemd/sleep.conf
 
 # Set DRM on boot
 sudo chroot Arkbuild/ bash -c "(crontab -l 2>/dev/null; echo \"@reboot /usr/local/bin/hdmi-test.sh &\") | crontab -"
@@ -59,12 +73,18 @@ sudo chroot Arkbuild/ bash -c "(crontab -l 2>/dev/null; echo \"@reboot /usr/loca
 # Set performance governor to ondemand on boot
 sudo chroot Arkbuild/ bash -c "(crontab -l 2>/dev/null; echo \"@reboot /usr/local/bin/perfnorm quiet &\") | crontab -"
 
-# Restore screen colors, saturation and such on boot
-#sudo chroot Arkbuild/ bash -c "(crontab -l 2>/dev/null; echo \"@reboot /usr/local/bin/panel_set.sh RestoreSettings &\") | crontab -"
+# Check for connected headphones on boot
+sudo chroot Arkbuild/ bash -c "(crontab -l 2>/dev/null; echo \"@reboot /usr/local/bin/headphone-audio-switch.sh &\") | crontab -"
 
 # Find and record panel id on boot (for rg353 devices only)
 if [[ "$UNIT" == *"353"* ]]; then
   sudo chroot Arkbuild/ bash -c "(crontab -l 2>/dev/null; echo \"@reboot dmesg | grep 'panel id' > /home/ark/.config/.panel_info &\") | crontab -"
+fi
+
+# Set the default LED mode on boot (for MiniLoong only)
+if [[ "$UNIT" == *"miniloong"* ]]; then
+  sudo chroot Arkbuild/ bash -c "(crontab -l 2>/dev/null; echo \"@reboot /usr/local/bin/checkbrightonboot &\") | crontab -"
+  sudo chroot Arkbuild/ bash -c "(crontab -l 2>/dev/null; echo \"@reboot /usr/local/bin/miniloong-led-mode.sh &\") | crontab -"
 fi
 
 # Copy necessary tools for expansion of ROOTFS and convert fat32 games partition to exfat on initial boot
@@ -76,6 +96,9 @@ sudo chroot Arkbuild/ bash -c "systemctl enable firstboot"
 # Add hotkeydaemon service and python script
 sudo cp hotkeydaemon/killer_daemon.service Arkbuild/etc/systemd/system/killer_daemon.service
 sudo cp hotkeydaemon/killer_daemon.py Arkbuild/usr/local/bin/killer_daemon.py
+if [[ "$UNIT" == "miniloong" ]]; then
+  sudo sed -i "0,/314/s//316/1" Arkbuild/usr/local/bin/killer_daemon.py
+fi
 sudo chmod 777 Arkbuild/usr/local/bin/killer_daemon.py
 sudo chroot Arkbuild/ bash -c "systemctl disable killer_daemon"
 
@@ -137,6 +160,18 @@ source ./fetch_compat_libs.sh
 
 # Various tools available through Options added here
 sudo mkdir -p Arkbuild/opt/system/Advanced
+#sudo mkdir -p Arkbuild/opt/vulkan
+#sudo cp misc/rk3566/vulkan/libmali-bifrost-g52-g29p1.so Arkbuild/opt/vulkan/libmali.so
+sudo cp misc/rk3566/vulkan/rk_vk.json Arkbuild/usr/share/vulkan/icd.d/rk_vk.json
+sudo cp -f misc/rk3566/vulkan/libvulkan.so.1.3.274 Arkbuild/usr/lib/aarch64-linux-gnu/.
+sudo cp -f misc/rk3566/vulkan/libmali-hook.so.1.9.0 Arkbuild/usr/lib/aarch64-linux-gnu/.
+sudo chroot Arkbuild/ bash -c "ln -sf /usr/lib/aarch64-linux-gnu/libmali-hook.so.1.9.0 /usr/lib/aarch64-linux-gnu/libmali-hook.so.1"
+sudo chroot Arkbuild/ bash -c "ln -sf /usr/lib/aarch64-linux-gnu/libmali-hook.so.1 /usr/lib/aarch64-linux-gnu/libmali-hook.so"
+sudo chroot Arkbuild/ bash -c "rm -f /usr/lib/aarch64-linux-gnu/libvulkan.so.1 /usr/lib/aarch64-linux-gnu/libvulkan.so"
+sudo chroot Arkbuild/ bash -c "ln -sf /usr/lib/aarch64-linux-gnu/libvulkan.so.1.3.274 /usr/lib/aarch64-linux-gnu/libvulkan.so.1"
+sudo chroot Arkbuild/ bash -c "find /usr/lib/aarch64-linux-gnu -type f -name 'libvulkan.so*' -not -name 'libvulkan.so.1.3.274' -delete"
+sudo chroot Arkbuild/ bash -c "ln -sf /usr/lib/aarch64-linux-gnu/libvulkan.so.1 /usr/lib/aarch64-linux-gnu/libvulkan.so"
+sudo chown -R ark:ark Arkbuild/opt/vulkan/
 sudo cp dArkOS_Tools/*.sh Arkbuild/opt/system/
 sudo cp dArkOS_Tools/${CHIPSET}/*.sh Arkbuild/opt/system/Advanced/
 sudo cp dArkOS_Tools/${CHIPSET}/"Enable Low Battery Warning".sh Arkbuild/usr/local/bin/
@@ -169,8 +204,19 @@ echo -e "Generating 20-usb-alsa.rules udev for usb dac support"
 echo -e "KERNEL==\"controlC[0-9]*\", DRIVERS==\"usb\", SYMLINK=\"snd/controlC7\"" | sudo tee Arkbuild/etc/udev/rules.d/20-usb-alsa.rules
 sudo chroot Arkbuild/ bash -c "(crontab -l 2>/dev/null; echo \"@reboot /usr/local/bin/checknswitchforusbdac.sh &\") | crontab -"
 
+# Raise read-ahead to 512KB for sd cards
+echo -e "Generating 60-darkos-readahead.rules"
+echo -e "ACTION==\"add|change\", KERNEL==\"sd[a-z]*|mmcblk[0-9]*\", ATTR{queue/rotational}==\"0\", ATTR{queue/read_ahead_kb}=\"512\"" | sudo tee Arkbuild/etc/udev/rules.d/60-darkos-readahead.rules
+
 # Disable requirement for sudo for setting niceness
 echo "ark              -       nice            -20" | sudo tee -a Arkbuild/etc/security/limits.conf
+
+# For MiniLoong Units Only.  Include led control script and systemd
+if [[ "$UNIT" == "miniloong" ]]; then
+  sudo cp scripts/miniloong/*.service Arkbuild/etc/systemd/system/
+  sudo cp scripts/miniloong/*.sh Arkbuild/usr/local/bin/
+  sudo chroot Arkbuild/ bash -c "systemctl enable miniloong_led"
+fi
 
 # For RGB30 Units Only.  Check for v1 or v2 units and change dtbs due to performance issues.
 # Also provide some battery life status indication
@@ -234,6 +280,8 @@ sudo chroot Arkbuild/ bash -c "systemctl disable autosuspend"
 sudo cp scripts/rk3566/shutdowntasks.service Arkbuild/etc/systemd/system/
 sudo chroot Arkbuild/ bash -c "(crontab -l 2>/dev/null; echo \"@reboot /usr/local/bin/panel_set.sh RestoreSettings &\") | crontab -"
 sudo chroot Arkbuild/ bash -c "systemctl enable shutdowntasks"
+sudo cp scripts/wifi_importer.service Arkbuild/etc/systemd/system/
+sudo chroot Arkbuild/ bash -c "systemctl enable wifi_importer"
 sudo cp scripts/keystroke.py Arkbuild/usr/local/bin/
 sudo cp scripts/b2.sh Arkbuild/usr/local/bin/
 sudo cp scripts/freej2me.sh Arkbuild/usr/local/bin/
@@ -249,7 +297,7 @@ sudo cp dnsmasq/dnsmasq.conf Arkbuild/etc/
 sudo cp scripts/sleep_governors.sh Arkbuild/usr/local/bin/
 sudo cp scripts/wasitpng.sh Arkbuild/usr/local/bin/
 sudo cp global/* Arkbuild/usr/local/bin/
-sudo cp device/${CHIPSET}/uboot.img.anbernic Arkbuild/usr/local/bin/
+#sudo cp device/${CHIPSET}/uboot.img.anbernic Arkbuild/usr/local/bin/
 sudo cp scripts/Switch* Arkbuild/usr/local/bin/
 # Disable winbind as connectivity to Active Directory is not needed
 sudo chroot Arkbuild/ bash -c "systemctl disable winbind"
@@ -269,9 +317,13 @@ sudo chmod 777 Arkbuild/usr/local/bin/*
 sudo rm -rf Arkbuild/etc/emulationstation/themes/
 sudo chroot Arkbuild/ bash -c "ln -sfv /roms/themes/ /etc/emulationstation/themes"
 
+# Also expose /roms2/themes via the user themes path so ES picks up themes
+# from the second SD card in SD2-for-Roms mode (dangles harmlessly otherwise).
+sudo chroot Arkbuild/ bash -c "ln -sfv /roms2/themes/ /home/ark/.emulationstation/themes"
+
 # Link music folder to /roms/bgmusic
-sudo rm -rf Arkbuild/etc/emulationstation/music/
-sudo chroot Arkbuild/ bash -c "ln -sfv /roms/bgmusic/ /etc/emulationstation/music"
+sudo rm -rf Arkbuild/home/ark/.emulationstation/music
+sudo chroot Arkbuild/ bash -c "ln -sfv /roms/bgmusic/ /home/ark/.emulationstation/music"
 
 # Set launchimage to PIC mode
 sudo chroot Arkbuild/ touch /home/ark/.config/.GameLoadingIModePIC
@@ -394,6 +446,12 @@ while read GAME_SYSTEM; do
   fi
 done <game_systems.txt
 
+for extra_dir in 3ds cdimono1 gc tigerlcd
+do
+  echo -e "Creating ${fat32_mountpoint}/${extra_dir} for rk3566 only\n"
+  sudo mkdir -p ${fat32_mountpoint}/${extra_dir}
+done
+
 # Add latest version of PortMaster install to roms/tools folder
 for (( ; ; ))
 do
@@ -434,6 +492,9 @@ sudo wget -t 3 -T 60 --no-check-certificate https://www.lexaloffle.com/bbs/cpost
 # Copy default game launch images
 sudo cp launchimages/loading.ascii.${UNIT} ${fat32_mountpoint}/launchimages/loading.ascii
 sudo cp launchimages/loading.jpg.${UNIT} ${fat32_mountpoint}/launchimages/loading.jpg
+
+# Copy default shutdown launch image
+sudo cp shutdownimages/bye.gif ${fat32_mountpoint}/shutdownimages/
 
 # Copy various tools to roms folders
 sudo cp -a ecwolf/Scan* ${fat32_mountpoint}/wolf/

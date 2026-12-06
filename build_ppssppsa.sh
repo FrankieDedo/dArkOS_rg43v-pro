@@ -42,16 +42,16 @@ else
 	sudo tar -czpf Arkbuild_package_cache/${CHIPSET}/ppsspp_${UNIT}.tar.gz Arkbuild/opt/ppsspp/
 	echo "${PPSSPP_TAG}" > Arkbuild_package_cache/${CHIPSET}/ppsspp_${UNIT}.commit
 fi
-sudo cp ppsspp/gamecontrollerdb.txt.${UNIT} Arkbuild/opt/ppsspp/assets/gamecontrollerdb.txt
+sudo cp -L ppsspp/gamecontrollerdb.txt.${UNIT} Arkbuild/opt/ppsspp/assets/gamecontrollerdb.txt
 if [ -f "ppsspp/ppsspp.sh.${UNIT}" ]; then
   sudo cp ppsspp/ppsspp.sh.${UNIT} Arkbuild/usr/local/bin/ppsspp.sh
 else
   sudo cp ppsspp/ppsspp.sh Arkbuild/usr/local/bin/
 fi
-sudo cp -R ppsspp/configs/backupforromsfolder/ppsspp/PSP/SYSTEM/ppsspp.ini.go.${UNIT} Arkbuild/opt/ppsspp/backupforromsfolder/ppsspp/PSP/SYSTEM/ppsspp.ini.go
-sudo cp -R ppsspp/configs/backupforromsfolder/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl.${UNIT} Arkbuild/opt/ppsspp/backupforromsfolder/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl
-sudo cp ppsspp/controls.ini.${UNIT} Arkbuild/opt/ppsspp/backupforromsfolder/ppsspp/PSP/SYSTEM/controls.ini
-sudo cp ppsspp/ppsspp.ini.${UNIT} Arkbuild/opt/ppsspp/backupforromsfolder/ppsspp/PSP/SYSTEM/ppsspp.ini
+sudo cp -L ppsspp/configs/backupforromsfolder/ppsspp/PSP/SYSTEM/ppsspp.ini.go.${UNIT} Arkbuild/opt/ppsspp/backupforromsfolder/ppsspp/PSP/SYSTEM/ppsspp.ini.go
+sudo cp -L ppsspp/configs/backupforromsfolder/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl.${UNIT} Arkbuild/opt/ppsspp/backupforromsfolder/ppsspp/PSP/SYSTEM/ppsspp.ini.sdl
+sudo cp -L ppsspp/controls.ini.${UNIT} Arkbuild/opt/ppsspp/backupforromsfolder/ppsspp/PSP/SYSTEM/controls.ini
+sudo cp -L ppsspp/ppsspp.ini.${UNIT} Arkbuild/opt/ppsspp/backupforromsfolder/ppsspp/PSP/SYSTEM/ppsspp.ini
 sudo cp ppsspp/configs/backupforromsfolder/ppsspp/PSP/SYSTEM/*_ppsspp.ini Arkbuild/opt/ppsspp/backupforromsfolder/ppsspp/PSP/SYSTEM/
 call_chroot "chown -R ark:ark /opt/"
 sudo chmod 777 Arkbuild/opt/ppsspp/PPSSPPSDL

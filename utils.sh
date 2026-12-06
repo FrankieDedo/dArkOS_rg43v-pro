@@ -6,19 +6,19 @@ BUILD_DATE=$(date "+%m%d%Y")
 # Set http/https buffer to over 500MB to minimize on possible git clone infinite hangs
 git config --global http.postBuffer 524288000
 
-# Verify the correct toolchain is available.  Fall back to a local clone
-# under ./prebuilts/ if /opt/toolchains exists but isn't writeable by the
-# current user (common when an old root-owned attempt left it that way).
+# Verify the correct toolchain is available
 OPT_TOOLCHAIN_DIR="/opt/toolchains/gcc-linaro-6.3.1-2017.05-x86_64_aarch64-linux-gnu"
-LOCAL_TOOLCHAIN_DIR="prebuilts/gcc/linux-x86/aarch64/gcc-linaro-6.3.1-2017.05-x86_64_aarch64-linux-gnu"
+LOCAL_TOOLCHAIN_DIR="${PWD}/prebuilts/gcc/linux-x86/aarch64/gcc-linaro-6.3.1-2017.05-x86_64_aarch64-linux-gnu"
 
 if [ -d "$OPT_TOOLCHAIN_DIR" ]; then
-  : # already installed system-wide
+  echo "Using existing system-wide toolchain at $OPT_TOOLCHAIN_DIR"
 elif [ ! -d "$LOCAL_TOOLCHAIN_DIR" ]; then
-  echo "Toolchain not found.  Cloning Linaro toolchain to $LOCAL_TOOLCHAIN_DIR..."
+  echo "Toolchain not found. Downloading Linaro toolchain to local prebuilts directory..."
   mkdir -p "$LOCAL_TOOLCHAIN_DIR"
   git clone --depth=1 https://github.com/christianhaitian/gcc-linaro-6.3.1-2017.05-x86_64_aarch64-linux-gnu.git "$LOCAL_TOOLCHAIN_DIR"
   verify_action
+else
+  echo "Using existing local toolchain at $LOCAL_TOOLCHAIN_DIR"
 fi
 
 # Verify package cache directory exists
@@ -30,9 +30,9 @@ fi
 export ARCH=arm64
 export CROSS_COMPILE=aarch64-linux-gnu-
 if [ -d "$OPT_TOOLCHAIN_DIR" ]; then
-  export PATH="$OPT_TOOLCHAIN_DIR"/bin/:$PATH
+    export PATH="$OPT_TOOLCHAIN_DIR"/bin/:$PATH
 else
-  export PATH="$LOCAL_TOOLCHAIN_DIR"/bin/:$PATH
+    export PATH="$LOCAL_TOOLCHAIN_DIR"/bin/:$PATH
 fi
 if [ "$CHIPSET" == "rk3326" ]; then
   export whichmali=libmali-bifrost-g31-rxp0-gbm.so
@@ -45,7 +45,7 @@ elif [ "$CHIPSET" == "rk3562" ]; then
   export whichmali=libmali-bifrost-g52-g29p1.so
   export whichmali_bsp=true
 else
-  export whichmali=libmali-bifrost-g52-g13p0-gbm.so
+  export whichmali=libmali-bifrost-g52-g29p1.so
 fi
 
 # RK3562 uses RK3566 core builds (no separate repo exists)
@@ -64,7 +64,7 @@ function verify_action() {
 }
 
 function get_file() {
-  wget -t 5 -T 30 --no-check-certificate "$@"
+  wget --retry-connrefused --retry-on-http-error=429 --waitretry=20 -t 65 -T 30 --no-check-certificate "$@"
   if [ -f "wget-log" ]; then
     rm -f wget-log*
   fi
@@ -159,7 +159,7 @@ function setup_arkbuild32() {
         sudo ln -sf ${MALI32} libMali.so
       )
     else
-      wget -t 3 -T 60 --no-check-certificate https://github.com/christianhaitian/${CORE_BUILDS_CHIPSET}_core_builds/raw/refs/heads/master/mali/armhf/${MALI32}
+      wget --retry-connrefused --retry-on-http-error=429 --waitretry=20 -t 65 -T 60 --no-check-certificate https://github.com/christianhaitian/${CORE_BUILDS_CHIPSET}_core_builds/raw/refs/heads/master/mali/armhf/${MALI32}
       sudo mv ${MALI32} Arkbuild32/usr/lib/arm-linux-gnueabihf/.
       (
         cd Arkbuild32/usr/lib/arm-linux-gnueabihf
@@ -170,18 +170,18 @@ function setup_arkbuild32() {
     # Create EGL/GLES/GBM symlinks - use subshell to preserve cwd
     (
       cd Arkbuild32/usr/lib/arm-linux-gnueabihf
-      for LIB in libEGL.so libEGL.so.1 libEGL.so.1.1.0 libGLES_CM.so libGLES_CM.so.1 libGLESv1_CM.so libGLESv1_CM.so.1 libGLESv1_CM.so.1.1.0 libGLESv2.so libGLESv2.so.2 libGLESv2.so.2.0.0 libGLESv2.so.2.1.0 libGLESv3.so libGLESv3.so.3 libgbm.so libgbm.so.1 libgbm.so.1.0.0 libmali.so libmali.so.1 libMaliOpenCL.so libOpenCL.so libwayland-egl.so libwayland-egl.so.1 libwayland-egl.so.1.0.0
+      for LIB in libEGL.so libEGL.so.1 libEGL.so.1.1.0 libGLES_CM.so libGLES_CM.so.1 libGLESv1_CM.so libGLESv1_CM.so.1 libGLESv1_CM.so.1.1.0 libGLESv2.so libGLESv2.so.2 libGLESv2.so.2.0.0 libGLESv2.so.2.1.0 libGLESv3.so libGLESv3.so.3 libgbm.so libgbm.so.1 libgbm.so.1.0.0 libmali.so libmali.so.1 libMaliOpenCL.so libOpenCL.so libOpenCL.so.1 libwayland-egl.so libwayland-egl.so.1 libwayland-egl.so.1.0.0
       do
         sudo rm -fv ${LIB}
         sudo ln -sfv libMali.so ${LIB}
       done
     )
-	sudo chroot Arkbuild32/ ldconfig
+	sudo chroot Arkbuild32/ ldconfig -X
   fi
 }
 
 function remove_arkbuild() {
-  for m in home/ark/Arkbuild_ccache proc dev/pts dev dev sys
+  for m in home/ark/Arkbuild_ccache proc dev/pts dev dev sys run
   do
     if grep -qs "Arkbuild/${m} " /proc/mounts; then
       sudo umount -l Arkbuild/${m}
@@ -197,7 +197,7 @@ function remove_arkbuild() {
 }
 
 function remove_arkbuild32() {
-  for m in home/ark/Arkbuild_ccache proc dev/pts dev sys
+  for m in home/ark/Arkbuild_ccache proc dev/pts dev sys run
   do
     if grep -qs "Arkbuild32/${m} " /proc/mounts; then
       sudo umount -l Arkbuild32/${m}
@@ -212,6 +212,28 @@ function remove_arkbuild32() {
 }
 
 updateapt="N"
+
+# Every chroot call here is an emulated aarch64 process, so the two things that
+# matter for wall clock are how many of them there are and how many separate apt
+# transactions they add up to.  The old shape of this function was one `dpkg -s`
+# plus one `apt install` per package: for the 145 entries of needed_packages.txt
+# and needed_dev_packages.txt that is 145 apt solver runs and 145 rounds of dpkg
+# trigger processing (ldconfig, man-db, initramfs) under qemu.  One dpkg-query to
+# find what is missing and one apt transaction to install all of it does the same
+# work once.  The per-package loop is kept as a fallback so a single unavailable
+# package still degrades to "skip that one" instead of failing the whole batch.
+function apt_update_once() {
+  local CHROOT_DIR="$1"
+  if [[ "$updateapt" == "N" ]]; then
+    if test -z "$(cat ${CHROOT_DIR}/etc/apt/sources.list | grep contrib)"
+    then
+      sudo sed -i '/main/s//main contrib non-free non-free-firmware/' ${CHROOT_DIR}/etc/apt/sources.list
+    fi
+    sudo chroot ${CHROOT_DIR}/ apt -y update
+    updateapt="Y"
+  fi
+}
+
 function install_package() {
   if [ "$1" == "32" ]; then
     NEEDED_ARCH=""
@@ -224,25 +246,71 @@ function install_package() {
     CHROOT_DIR="Arkbuild"
   fi
   neededlibs=( ${@:2} )
+  [ ${#neededlibs[@]} -eq 0 ] && return 0
+
+  # One emulated dpkg-query for the whole batch instead of one `dpkg -s` each.
+  # ${Architecture} is compared against the requested one; "all" matches anything.
+  local installed_arch installed_names
+  installed_arch=$(sudo chroot ${CHROOT_DIR}/ dpkg-query -W \
+    -f '${Package} ${Architecture} ${db:Status-Status}\n' 2>/dev/null \
+    | awk '$3 == "installed" { print $1 ":" $2 }')
+  installed_names=$(echo "${installed_arch}" | cut -d: -f1)
+
+  local wanted_arch="${NEEDED_ARCH#:}"
+  local missing=()
+  local libs
   for libs in "${neededlibs[@]}"
   do
-     sudo chroot ${CHROOT_DIR}/ dpkg -s "${libs}${NEEDED_ARCH}" &>/dev/null
+     # -Fx throughout: package names carry '+' and '.' (libstdc++6, python3.11), and
+     # an unanchored match would let gzip satisfy a request for zip.
+     if [ -n "${wanted_arch}" ]; then
+       echo "${installed_arch}" | grep -Fxq -e "${libs}:${wanted_arch}" -e "${libs}:all" && continue
+     else
+       # No architecture was requested (the 32-bit chroot): any architecture counts.
+       echo "${installed_names}" | grep -Fxq -e "${libs}" && continue
+     fi
+     missing+=( "${libs}${NEEDED_ARCH}" )
+  done
+  [ ${#missing[@]} -eq 0 ] && return 0
+
+  apt_update_once "${CHROOT_DIR}"
+
+  # apt solves a transaction atomically: one name it cannot resolve fails the whole
+  # batch.  That matters here because build_deps.sh feeds the same two 64-bit lists
+  # to the armhf chroot, where some of them do not exist.  Ask apt once which names
+  # it actually knows and drop the rest, so the batch is not set up to fail.
+  local known unknown=()
+  known=$(sudo chroot ${CHROOT_DIR}/ bash -c "apt-cache --no-all-versions show ${missing[*]} 2>/dev/null" \
+    | awk '/^Package: /{print $2}' | sort -u)
+  local candidates=()
+  for libs in "${missing[@]}"
+  do
+     if echo "${known}" | grep -Fxq "${libs%%:*}"; then
+       candidates+=( "${libs}" )
+     else
+       unknown+=( "${libs}" )
+     fi
+  done
+  [ ${#unknown[@]} -gt 0 ] && echo "Not available in this chroot, skipping: ${unknown[*]}"
+  [ ${#candidates[@]} -eq 0 ] && return 0
+
+  # One transaction for everything that is missing and installable.
+  sudo chroot ${CHROOT_DIR}/ bash -c "DEBIAN_FRONTEND=noninteractive eatmydata apt -y install ${candidates[*]}"
+  if [[ $? == "0" ]]; then
+    echo "${candidates[*]} were successfully installed."
+    return 0
+  fi
+
+  echo " "
+  echo "Batch install failed; retrying the ${#candidates[@]} packages one at a time."
+  for libs in "${candidates[@]}"
+  do
+     sudo chroot ${CHROOT_DIR}/ bash -c "DEBIAN_FRONTEND=noninteractive eatmydata apt -y install ${libs}"
      if [[ $? != "0" ]]; then
-       if [[ "$updateapt" == "N" ]]; then
-         if test -z "$(cat ${CHROOT_DIR}/etc/apt/sources.list | grep contrib)"
-         then
-           sudo sed -i '/main/s//main contrib non-free non-free-firmware/' ${CHROOT_DIR}/etc/apt/sources.list
-		 fi
-         sudo chroot ${CHROOT_DIR}/ apt -y update
-         updateapt="Y"
-       fi
-       sudo chroot ${CHROOT_DIR}/ bash -c "DEBIAN_FRONTEND=noninteractive eatmydata apt -y install ${libs}${NEEDED_ARCH}"
-       if [[ $? != "0" ]]; then
-         echo " "
-         echo "Could not install needed library ${libs}${NEEDED_ARCH}."
-       else
-	     echo "${libs}${NEEDED_ARCH} was successfully installed."
-       fi
+       echo " "
+       echo "Could not install needed library ${libs}."
+     else
+       echo "${libs} was successfully installed."
      fi
   done
 }
@@ -254,13 +322,12 @@ function protect_package() {
     CHROOT_DIR="Arkbuild"
   fi
   protectlibs=( ${@:2} )
-  for protectedlib in "${protectlibs[@]}"
-  do
-     sudo chroot ${CHROOT_DIR}/ apt-mark manual "${protectedlib}"
-     if [[ $? != "0" ]]; then
-       echo "${protectedlib} could not mark as manually installed."
-     else
-	   echo "$${protectedlib} has been marked as manually installed."
-     fi
-  done
+  [ ${#protectlibs[@]} -eq 0 ] && return 0
+  # apt-mark takes a list; one emulated invocation instead of one per package.
+  sudo chroot ${CHROOT_DIR}/ apt-mark manual "${protectlibs[@]}"
+  if [[ $? != "0" ]]; then
+    echo "apt-mark reported a problem; at least one of these is not installed: ${protectlibs[*]}"
+  else
+    echo "${protectlibs[*]} have been marked as manually installed."
+  fi
 }

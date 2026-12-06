@@ -26,7 +26,6 @@ c16
 c64
 c128
 cavestory
-cdimono1
 channelf
 coco3
 coleco
@@ -99,6 +98,7 @@ segacd
 sfc
 sg-1000
 sgb
+shutdownimages
 solarus
 snes
 snes-hacks
@@ -110,7 +110,6 @@ themes
 thomson
 ti99
 tic80
-tigerlcd
 tools
 turbografx
 turbografxcd
@@ -129,5 +128,6 @@ wonderswan
 wonderswancolor
 x1
 x68000
+zeebo
 zx81
 zxspectrum

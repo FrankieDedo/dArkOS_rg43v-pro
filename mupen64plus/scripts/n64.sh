@@ -5,9 +5,10 @@
 # resolution. mupen reads fb0 directly, so its WxH must be swapped for them:
 #   - rk3326 OdroidGo family (detected by their /boot DTB)
 #   - RG52 Mini (rk3562, landscape via SDL2 RGA rotation)
+#   - Miniloong (rk3566)
 # RG43H/V Pro are landscape-native (rk3562) and must NOT swap.
 device="$(cat /home/ark/.config/.DEVICE 2>/dev/null | tr -d '\0')"
-if compgen -G "/boot/rk3326-odroidgo*" > /dev/null || [ "$device" == "RG52MINI" ]; then
+if compgen -G "/boot/rk3326-odroidgo*" > /dev/null || compgen -G "/boot/rk3566-miniloong*" > /dev/null || [ "$device" == "RG52MINI" ]; then
   xres="$(cat /sys/class/graphics/fb0/modes | grep -o -P '(?<=:).*(?=p-)' | cut -dx -f2)"
   yres="$(cat /sys/class/graphics/fb0/modes | grep -o -P '(?<=:).*(?=p-)' | cut -dx -f1)"
 else

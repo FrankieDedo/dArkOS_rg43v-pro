@@ -511,7 +511,7 @@
 		<fullname>Atari 800</fullname>
 		<path>/roms/atari800/</path>
 		<extension>.car .CAR .xex .XEX .atx .ATX .bin .BIN .atr .ATR .rom .ROM .zip .ZIP .7z .7Z</extension>
-		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/retroarch --config /home/ark/.config/retroarch/config/Atari800/retroarch_A800.cfg -L /home/ark/.config/retroarch/cores/atari800_libretro.so %ROM%; sudo perfnorm</command>
+		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/retroarch -L /home/ark/.config/retroarch/cores/atari800_libretro.so %ROM%; sudo perfnorm</command>
 		<platform>atari800</platform>
 		<theme>atari800</theme>
 		<manufacturer>Atari</manufacturer>
@@ -595,7 +595,7 @@
 		<fullname>Atari XEGS</fullname>
 		<path>/roms/atarixegs/</path>
 		<extension>.car .CAR .xex .XEX .atx .ATX .bin .BIN .atr .ATR .rom .ROM .zip .ZIP .7z .7Z</extension>
-		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/retroarch --config /home/ark/.config/retroarch/config/Atari800/retroarch_XEGS.cfg -L /home/ark/.config/retroarch/cores/atari800_libretro.so %ROM%; sudo perfnorm</command>
+		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/retroarch -L /home/ark/.config/retroarch/cores/atari800_libretro.so %ROM%; sudo perfnorm</command>
 		<platform>atarixe</platform>
 		<theme>atarixegs</theme>
 		<manufacturer>Atari</manufacturer>
@@ -1113,6 +1113,7 @@
 			</emulator>
 			<emulator name="retroarch">
 				<cores>
+					<core>armn64</core>
 					<core>parallel_n64</core>
 					<core>mupen64plus_next</core>
 					<core>mupen64plus</core>
@@ -1170,11 +1171,34 @@
 		<hardware>game engine</hardware>
 	</system>
 	<system>
+		<name>ps2</name>
+		<fullname>PlayStation 2</fullname>
+		<path>/roms/ps2/</path>
+		<extension>.cue .CUE .chd .CHD .cso .CSO .ciso .CISO .iso .ISO .gz .GZ .elf .ELF .bin .BIN .mdf .MDF .nrg .NRG .dump .DUMP .img .IMG</extension>
+		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/ps2.sh %EMULATOR% %ROM%; sudo perfnorm</command>
+		<emulators>
+			<emulator name="standalone-armsx2">
+			</emulator>
+		</emulators>
+		<platform>ps2</platform>
+		<theme>ps2</theme>
+		<manufacturer>Sony</manufacturer>
+		<release>2000</release>
+		<hardware>console</hardware>
+	</system>
+	<system>
 		<name>Gamecube</name>
 		<fullname>Gamecube</fullname>
 		<path>/roms/gc/</path>
 		<extension>.elf .ELF .gcz .GCZ .iso .ISO .m3u .M3U .rvz .RVZ .wad .WAD .wbfs .WBFS .wia .WIA</extension>
-		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 dolphin.sh %ROM%; sudo perfnorm</command>
+		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 dolphin.sh %EMULATOR% %CORE% %ROM%; sudo perfnorm</command>
+		<emulators>
+			<emulator name="standalone">
+				<cores>
+					<core>Normal</core>
+				</cores>
+			</emulator>
+		</emulators>
 		<platform>gc</platform>
 		<theme>gc</theme>
 		<manufacturer>Nintendo</manufacturer>
@@ -1224,6 +1248,7 @@
 					<core>tgbdual</core>
 					<core>vbam</core>
 					<core>bsnes</core>
+					<core>armgba</core>
 				</cores>
 			</emulator>
 			<emulator name="mednafen">
@@ -1257,6 +1282,7 @@
 					<core>tgbdual</core>
 					<core>vbam</core>
 					<core>bsnes</core>
+					<core>armgba</core>
 				</cores>
 			</emulator>
 			<emulator name="mednafen">
@@ -1288,6 +1314,7 @@
 					<core>vbam</core>
 					<core>vba_next</core>
 					<core>gpsp</core>
+					<core>armgba</core>
 				</cores>
 			</emulator>
 			<emulator name="retroarch32">
@@ -1335,11 +1362,29 @@
 		<hardware>console</hardware>
 	</system>
 	<system>
+		<name>3ds</name>
+		<fullname>3DS</fullname>
+		<path>/roms/3ds/</path>
+		<extension>.3ds .3DS .3dsx .3DSX .z3dsx .Z3DSX .elf .ELF .axf .AXF .cci .CCI .zcci .ZCCI .cxi .CXI .zcxi .ZCXI .app .APP</extension>
+		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/retroarch --appendconfig=/home/ark/.config/retroarch/retroarch.cfg.azahar -L /home/ark/.config/retroarch/cores/azahar_libretro.so %ROM%; sudo perfnorm</command>
+		<platform>n3ds</platform>
+		<theme>3ds</theme>
+		<manufacturer>Nintendo</manufacturer>
+		<release>2011</release>
+		<hardware>handheld</hardware>
+	</system>
+	<system>
 		<name>nds</name>
 		<fullname>NDS</fullname>
 		<path>/roms/nds/</path>
 		<extension>.7z .7Z .nds .NDS .zip .ZIP</extension>
-		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/drastic.sh %ROM%; sudo perfnorm</command>
+		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/nds.sh %EMULATOR% %ROM%; sudo perfnorm</command>
+		<emulators>
+			<emulator name="drastic">
+			</emulator>
+			<emulator name="dsperate">
+			</emulator>
+		</emulators>
 		<platform>nds</platform>
 		<theme>nds</theme>
 		<manufacturer>Nintendo</manufacturer>
@@ -1543,12 +1588,14 @@
 		      </emulator>
 			<emulator name="retroarch32">
 				<cores>
+					<core>yabadabadoo</core>
 					<core>yabasanshiro</core>
 					<core>yabause</core>
 				</cores>
 			</emulator>
 			<emulator name="retrorun32">
 				<cores>
+					<core>yabadabadoo</core>
 					<core>yabasanshiro</core>
 				</cores>
 			</emulator>
@@ -1826,6 +1873,8 @@
 		<extension>.chd .CHD .cso .CSO .iso .ISO .pbp .PBP</extension>
 		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/ppsspp.sh %EMULATOR% %ROM%; sudo perfnorm</command>
 		<emulators>
+			<emulator name="standalone-vulkan">
+		      </emulator>
 			<emulator name="standalone">
 		      </emulator>
 			<emulator name="retroarch">
@@ -1846,6 +1895,8 @@
 		<extension>.chd .CHD .cso .CSO .iso .ISO .pbp .PBP</extension>
 		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/ppsspp.sh %EMULATOR% %ROM%; sudo perfnorm</command>
 		<emulators>
+			<emulator name="standalone-vulkan">
+		      </emulator>
 			<emulator name="standalone">
 		      </emulator>
 			<emulator name="retroarch">
@@ -2553,6 +2604,18 @@
 		<hardware>console</hardware>
 	</system>
 	<system>
+		<name>zeebo</name>
+		<fullname>Zeebo</fullname>
+		<path>/roms/zeebo</path>
+		<extension>.7z .7Z .mod .MOD .zip .ZIP</extension>
+		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/retroarch -L /home/ark/.config/retroarch/cores/zeebx_libretro.so %ROM%; sudo perfnorm</command>
+		<platform>zeebo</platform>
+		<theme>zeebo</theme>
+		<manufacturer>Zeebo</manufacturer>
+		<release>2009</release>
+		<hardware>console</hardware>
+	</system>
+	<system>
 		<name>videos</name>
 		<fullname>Movies</fullname>
 		<path>/roms/movies/</path>
@@ -2562,6 +2625,18 @@
 		<theme>vhs</theme>
 		<manufacturer>Various</manufacturer>
 		<release>unknown</release>
+	</system>
+	<system>
+		<name>gamate</name>
+		<fullname>Gamate</fullname>
+		<path>/roms/gamate/</path>
+		<extension>.bin .BIN .gam .GAM</extension>
+		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/retroarch -L /home/ark/.config/retroarch/cores/superwhizkid_libretro.so %ROM%; sudo perfnorm</command>
+		<platform>gamate</platform>
+		<theme>gamate</theme>
+		<manufacturer>Bitcorp</manufacturer>
+		<release>1990</release>
+		<hardware>handheld</hardware>
 	</system>
 	<system>
 		<name>retroarch</name>

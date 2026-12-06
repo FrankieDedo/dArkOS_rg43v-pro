@@ -50,10 +50,15 @@ else
 	  # On rg52mini it has rotation patches applied; on landscape devices (rg43h) the rotation
 	  # patches are removed so it's a normal unrotated build despite the misleading name.
 	  sudo cp -a Arkbuild/home/ark/${CHIPSET}_core_builds/retroarch64/retroarch-rgarotated Arkbuild/opt/retroarch/bin/retroarch
+	elif [ "$UNIT" == "miniloong" ]; then
+	  sudo cp -a Arkbuild/home/ark/${CHIPSET}_core_builds/retroarch64/retroarch-rgarotated Arkbuild/opt/retroarch/bin/retroarch
 	elif [ "$CHIPSET" == "rk3566" ]; then
 	  sudo cp -a Arkbuild/home/ark/${CHIPSET}_core_builds/retroarch64/retroarch Arkbuild/opt/retroarch/bin/retroarch
 	else
 	  sudo cp -a Arkbuild/home/ark/${CHIPSET}_core_builds/retroarch64/retroarch.${CHIPSET}.unrot Arkbuild/opt/retroarch/bin/retroarch
+	fi
+	if [[ "$UNIT" == *"a10mini"* ]]; then
+	  sudo cp -a Arkbuild/home/ark/${CHIPSET}_core_builds/retroarch64/retroarch.${CHIPSET}.a10miniv4 Arkbuild/opt/retroarch/bin/retroarch.a10miniv4
 	fi
 	sudo cp -a Arkbuild/home/ark/${CHIPSET}_core_builds/retroarch/gfx/video_filters/*.so Arkbuild/home/ark/.config/retroarch/filters/video/
 	sudo cp -a Arkbuild/home/ark/${CHIPSET}_core_builds/retroarch/gfx/video_filters/*.filt Arkbuild/home/ark/.config/retroarch/filters/video/
@@ -65,12 +70,15 @@ else
 	if [ -f "Arkbuild_package_cache/${CHIPSET}/retroarch_${UNIT}.commit" ]; then
 	  sudo rm -f Arkbuild_package_cache/${CHIPSET}/retroarch_${UNIT}.commit
 	fi
-	sudo tar -czpf Arkbuild_package_cache/${CHIPSET}/retroarch_${UNIT}.tar.gz Arkbuild/opt/retroarch/bin/retroarch Arkbuild/home/ark/.config/retroarch/
+	sudo tar -czpf Arkbuild_package_cache/${CHIPSET}/retroarch_${UNIT}.tar.gz Arkbuild/opt/retroarch/bin/retroarch* Arkbuild/home/ark/.config/retroarch/
 	echo "${RETROARCH_TAG}" > Arkbuild_package_cache/${CHIPSET}/retroarch_${UNIT}.commit
 fi
 sudo rm -rf Arkbuild/home/ark/${CHIPSET}_core_builds/retroarch/
 sudo cp retroarch/configs/retroarch.cfg.${UNIT} Arkbuild/home/ark/.config/retroarch/retroarch.cfg
 sudo cp retroarch/configs/retroarch.cfg.spectate Arkbuild/home/ark/.config/retroarch/retroarch.cfg.spectate
+if [ "$CHIPSET" == "rk3566" ]; then
+  sudo cp retroarch/configs/retroarch.cfg.azahar Arkbuild/home/ark/.config/retroarch/retroarch.cfg.azahar
+fi
 sudo cp retroarch/configs/retroarch.cfg.vert Arkbuild/home/ark/.config/retroarch/retroarch.cfg.vert
 sudo cp retroarch/configs/retroarch.cfg.bak.${UNIT} Arkbuild/home/ark/.config/retroarch/retroarch.cfg.bak
 sudo cp retroarch/configs/retroarch-core-options.cfg.${UNIT} Arkbuild/home/ark/.config/retroarch/retroarch-core-options.cfg
@@ -91,25 +99,35 @@ else
   CORE_REPO="rg503"
 fi
 ARCH="aarch64"
+
 sudo mkdir -p Arkbuild/home/ark/.config/retroarch/cores
+mkdir -p /tmp/$CORE_REPO-retroarchcores
+mkdir -p /tmp/libretro-core-info
+for i in {1..9}; do
+  git clone --depth=1 https://github.com/christianhaitian/retroarch-cores.git -b $CORE_REPO /tmp/$CORE_REPO-retroarchcores && break || sleep 5
+done
+for i in {1..9}; do
+  git clone --depth=1 https://github.com/libretro/libretro-core-info.git /tmp/libretro-core-info && break || sleep 5
+done
+
 while read RETROARCH_CORE; do
   if [[ ! "$RETROARCH_CORE" =~ ^# ]]; then
     echo -e "Adding ${RETROARCH_CORE} libretro core\n"
-    wget -t 5 -T 30 --no-check-certificate https://github.com/christianhaitian/retroarch-cores/raw/"$CORE_REPO"/"$ARCH"/"$RETROARCH_CORE"_libretro.so.zip -O /dev/shm/"$RETROARCH_CORE"_libretro.so.zip
+    #wget --retry-connrefused --retry-on-http-error=429 --waitretry=20 -t 65 -T 30 --no-check-certificate https://github.com/christianhaitian/retroarch-cores/raw/"$CORE_REPO"/"$ARCH"/"$RETROARCH_CORE"_libretro.so.zip -O /dev/shm/"$RETROARCH_CORE"_libretro.so.zip
+    sudo unzip -o /tmp/$CORE_REPO-retroarchcores/$ARCH/"$RETROARCH_CORE"_libretro.so.zip -d Arkbuild/home/ark/.config/retroarch/cores/
     if [ $? -eq 0 ]; then
-      sudo unzip -o /dev/shm/"$RETROARCH_CORE"_libretro.so.zip -d Arkbuild/home/ark/.config/retroarch/cores/
-      rm -f /dev/shm/"$RETROARCH_CORE"_libretro.so.zip
       printf "\n  ${RETROARCH_CORE} libretro has now been added!\n"
     else
       printf "\n  ${RETROARCH_CORE} libretro was not added!\n"
     fi
-    sudo wget -t 5 -T 30 --no-check-certificate https://github.com/libretro/libretro-core-info/raw/refs/heads/master/"$RETROARCH_CORE"_libretro.info -O Arkbuild/home/ark/.config/retroarch/cores/"$RETROARCH_CORE"_libretro.info
+    sudo cp -fv /tmp/libretro-core-info/"$RETROARCH_CORE"_libretro.info Arkbuild/home/ark/.config/retroarch/cores/.
     if [ $? -ne 0 ]; then
       if [ -f "core_info_files/${RETROARCH_CORE}_libretro.info" ]; then
-	    sudo cp core_info_files/"$RETROARCH_CORE"_libretro.info Arkbuild/home/ark/.config/retroarch/cores/"$RETROARCH_CORE"_libretro.info
+	    sudo cp core_info_files/"$RETROARCH_CORE"_libretro.info Arkbuild/home/ark/.config/retroarch/cores/.
       fi
     fi
   fi
+  sleep 5
 done <retroarch_cores.txt
 
 # Copy other core info files not available from libretro's repo
@@ -180,8 +198,8 @@ else
 		[ -d freej2me-plus ] && rm -rf freej2me-plus || echo \"Cloning into freej2me-plus\" &&
 		git clone --recursive https://github.com/TASEmulators/freej2me-plus.git &&
 		cd freej2me-plus &&
-		sed -i 's/freej2me-lr.jar/freej2me-plus-lr.jar/' build.xml &&
-		sed -i 's/1.6/1.8/' build.xml &&
+		sed -i 's/freej2me_plus-lr.jar/freej2me-plus-lr.jar/' build.xml &&
+		sed -i 's/1.5/1.8/' build.xml &&
 		ant
 		"
    sudo mkdir -p Arkbuild/usr/local/bin/freej2me_files/
@@ -270,10 +288,16 @@ if [[ "${BUILD_ARMHF}" == "y" ]]; then
 		  # On rg52mini it has rotation patches applied; on landscape devices (rg43h) the rotation
 		  # patches are removed so it's a normal unrotated build despite the misleading name.
 		  sudo cp Arkbuild32/home/ark/${CHIPSET}_core_builds/retroarch32/retroarch32-rgarotated Arkbuild/opt/retroarch/bin/retroarch32
+		elif [ "$UNIT" == "miniloong" ]; then
+		  sudo cp Arkbuild32/home/ark/${CHIPSET}_core_builds/retroarch32/retroarch32-rgarotated Arkbuild/opt/retroarch/bin/retroarch32
 		elif [ "$CHIPSET" == "rk3566" ]; then
 		  sudo cp Arkbuild32/home/ark/${CHIPSET}_core_builds/retroarch32/retroarch32 Arkbuild/opt/retroarch/bin/retroarch32
 		else
 		  sudo cp Arkbuild32/home/ark/${CHIPSET}_core_builds/retroarch32/retroarch32.${CHIPSET}.unrot Arkbuild/opt/retroarch/bin/retroarch32
+		fi
+		if [[ "$UNIT" == *"a10mini"* ]]; then
+		  sudo cp -a Arkbuild32/home/ark/${CHIPSET}_core_builds/retroarch32/retroarch32.${CHIPSET}.a10miniv4 Arkbuild/opt/retroarch/bin/retroarch32.a10miniv4
+		  sudo cp -a Arkbuild32/home/ark/${CHIPSET}_core_builds/sdl2-32/libSDL2-2.0.so.0.$extension.a10miniv4 Arkbuild/usr/lib/arm-linux-gnueabihf/.
 		fi
 		sudo cp -a Arkbuild32/home/ark/${CHIPSET}_core_builds/retroarch/gfx/video_filters/*.so Arkbuild/home/ark/.config/retroarch32/filters/video/
 		sudo cp -a Arkbuild32/home/ark/${CHIPSET}_core_builds/retroarch/gfx/video_filters/*.filt Arkbuild/home/ark/.config/retroarch32/filters/video/
@@ -291,7 +315,7 @@ if [[ "${BUILD_ARMHF}" == "y" ]]; then
 		else
 		  MALI_LIB="${whichmali}"
 		fi
-		sudo tar -czpf Arkbuild_package_cache/${CHIPSET}/retroarch32_${UNIT}.tar.gz Arkbuild/opt/retroarch/bin/retroarch32 Arkbuild/home/ark/.config/retroarch32/ Arkbuild/usr/lib/arm-linux-gnueabihf/libSDL2-2.0.so.0.${extension} Arkbuild/usr/lib/arm-linux-gnueabihf/librga.so* Arkbuild/usr/lib/arm-linux-gnueabihf/libgo2.so* Arkbuild/usr/lib/arm-linux-gnueabihf/${MALI_LIB} Arkbuild/usr/lib/arm-linux-gnueabihf/{libEGL.so,libEGL.so.1,libEGL.so.1.1.0,libGLES_CM.so,libGLES_CM.so.1,libGLESv1_CM.so,libGLESv1_CM.so.1,libGLESv1_CM.so.1.1.0,libGLESv2.so,libGLESv2.so.2,libGLESv2.so.2.0.0,libGLESv2.so.2.1.0,libGLESv3.so,libGLESv3.so.3,libgbm.so,libgbm.so.1,libgbm.so.1.0.0,libmali.so,libmali.so.1,libMaliOpenCL.so,libOpenCL.so,libwayland-egl.so,libwayland-egl.so.1,libwayland-egl.so.1.0.0,libMali.so}
+		sudo tar -czpf Arkbuild_package_cache/${CHIPSET}/retroarch32_${UNIT}.tar.gz Arkbuild/opt/retroarch/bin/retroarch32* Arkbuild/home/ark/.config/retroarch32/ Arkbuild/usr/lib/arm-linux-gnueabihf/libSDL2-2.0.so.0.${extension}* Arkbuild/usr/lib/arm-linux-gnueabihf/librga.so* Arkbuild/usr/lib/arm-linux-gnueabihf/libgo2.so* Arkbuild/usr/lib/arm-linux-gnueabihf/${MALI_LIB} Arkbuild/usr/lib/arm-linux-gnueabihf/{libEGL.so,libEGL.so.1,libEGL.so.1.1.0,libGLES_CM.so,libGLES_CM.so.1,libGLESv1_CM.so,libGLESv1_CM.so.1,libGLESv1_CM.so.1.1.0,libGLESv2.so,libGLESv2.so.2,libGLESv2.so.2.0.0,libGLESv2.so.2.1.0,libGLESv3.so,libGLESv3.so.3,libgbm.so,libgbm.so.1,libgbm.so.1.0.0,libmali.so,libmali.so.1,libMaliOpenCL.so,libOpenCL.so,libwayland-egl.so,libwayland-egl.so.1,libwayland-egl.so.1.0.0,libMali.so}
 		echo "${RETROARCH_TAG}" > Arkbuild_package_cache/${CHIPSET}/retroarch32_${UNIT}.commit
 	fi
 	sudo cp retroarch32/configs/retroarch.cfg.${UNIT} Arkbuild/home/ark/.config/retroarch32/retroarch.cfg
@@ -317,22 +341,25 @@ if [[ "${BUILD_ARMHF}" == "y" ]]; then
 	while read RETROARCH_CORE32; do
 	  if [[ ! "$RETROARCH_CORE32" =~ ^# ]]; then
 		echo -e "Adding ${RETROARCH_CORE32} libretro core\n"
-		wget -t 5 -T 30 --no-check-certificate https://github.com/christianhaitian/retroarch-cores/raw/"$CORE_REPO"/"$ARCH"/"$RETROARCH_CORE32"_libretro.so.zip -O /dev/shm/"$RETROARCH_CORE32"_libretro.so.zip
+		#wget --retry-connrefused --retry-on-http-error=429 --waitretry=20 -t 65 -T 30 --no-check-certificate https://github.com/christianhaitian/retroarch-cores/raw/"$CORE_REPO"/"$ARCH"/"$RETROARCH_CORE32"_libretro.so.zip -O /dev/shm/"$RETROARCH_CORE32"_libretro.so.zip
+		sudo unzip -o /tmp/$CORE_REPO-retroarchcores/$ARCH/"$RETROARCH_CORE32"_libretro.so.zip -d Arkbuild/home/ark/.config/retroarch32/cores/
 		if [ $? -eq 0 ]; then
-		  sudo unzip -o /dev/shm/"$RETROARCH_CORE32"_libretro.so.zip -d Arkbuild/home/ark/.config/retroarch32/cores/
-		  rm -f /dev/shm/"$RETROARCH_CORE32"_libretro.so.zip
 		  printf "\n  ${RETROARCH_CORE32} libretro has now been added!\n"
 		else
 		  printf "\n  ${RETROARCH_CORE32} libretro was not added!\n"
 		fi
-		sudo wget -t 5 -T 30 --no-check-certificate https://github.com/libretro/libretro-core-info/raw/refs/heads/master/"$RETROARCH_CORE32"_libretro.info -O Arkbuild/home/ark/.config/retroarch32/cores/"$RETROARCH_CORE32"_libretro.info
+		sudo cp -fv /tmp/libretro-core-info/"$RETROARCH_CORE32"_libretro.info Arkbuild/home/ark/.config/retroarch32/cores/.
 		if [ $? -ne 0 ]; then
 		  if [ -f "core_info_files/${RETROARCH_CORE32}_libretro.info" ]; then
 			sudo cp core_info_files/"$RETROARCH_CORE32"_libretro.info Arkbuild/home/ark/.config/retroarch32/cores/"$RETROARCH_CORE32"_libretro.info
 		  fi
 		fi
 	  fi
+	  sleep 5
 	done <retroarch_cores32.txt
+
+	# Copy other core info files not available from libretro's repo
+	sudo cp core_info_files/* Arkbuild/home/ark/.config/retroarch32/cores/
 
 	# Download and add retroarch assets
 	sudo git clone --depth=1 https://github.com/libretro/retroarch-assets.git Arkbuild/home/ark/.config/retroarch32/assets/
@@ -357,4 +384,6 @@ if [[ "${BUILD_ARMHF}" == "y" ]]; then
 	sudo mv Arkbuild/home/ark/.config/retroarch32/shaders/shaders_glsl/Sharp-Shimmerless/shaders_glsl/* Arkbuild/home/ark/.config/retroarch32/shaders/shaders_glsl/Sharp-Shimmerless/
 	sudo rm -rf Arkbuild/home/ark/.config/retroarch32/shaders/shaders_glsl/Sharp-Shimmerless/shaders_glsl/
 fi
+sudo rm -rfv /tmp/$CORE_REPO-retroarchcores
+sudo rm -rfv /tmp/libretro-core-info
 call_chroot "chown -R ark:ark /home/ark/.config/"

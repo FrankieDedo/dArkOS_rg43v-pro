@@ -73,8 +73,8 @@ if [ "$?" -eq "10" ]; then
                   "3)" "Wifi"
                   "4)" "Enable Remote Services"
                   "5)" "351Files"
-                  "6)" "Backup ArkOS Settings"
-                  "7)" "Restore ArkOS Settings"
+                  "6)" "Backup dArkOS Settings"
+                  "7)" "Restore dArkOS Settings"
                   "8)" "Set controls to OGA 1.1(BE) mode"
                   "9)" "Set controls to RGB10/V10 mode"
                   "10)" "Set controls to RGB10s mode"
@@ -117,25 +117,25 @@ if [ "$?" -eq "10" ]; then
                           "5)") /opt/system/351Files.sh 2>&1 > /dev/tty1
                                 ;;
                           "6)") kill_boot_controls
-                                /opt/system/Advanced/"Backup ArkOS Settings.sh" 2>&1 > /dev/tty1
+                                /opt/system/Advanced/"Backup dArkOS Settings.sh" 2>&1 > /dev/tty1
                                 boot_controls
                                 ;;
                           "7)") kill_boot_controls
-                                /opt/system/Advanced/"Restore ArkOS Settings.sh" 2>&1 > /dev/tty1
+                                /opt/system/Advanced/"Restore dArkOS Settings.sh" 2>&1 > /dev/tty1
                                 boot_controls
                                 ;;
                           "8)") sudo cp /boot/rk3326-odroidgo2-linux-v11.dtb.oga11 /boot/rk3326-odroidgo2-linux-v11.dtb
-			                    printf "The Trigger (L2 and R2) buttons have been activated for the OGA 1.1.\nArkos will now be restarted." >> /dev/tty1
+			                    printf "The Trigger (L2 and R2) buttons have been activated for the OGA 1.1.\ndArkos will now be restarted." >> /dev/tty1
 				                sleep 5
 				                sudo reboot
 			                    ;;
                           "9)") sudo cp /boot/rk3326-odroidgo2-linux-v11.dtb.rgb10 /boot/rk3326-odroidgo2-linux-v11.dtb
-			                    printf "The Trigger (L2 and R2) buttons and analog stick have been set for the RGB10.\nArkos will now be restarted." >> /dev/tty1
+			                    printf "The Trigger (L2 and R2) buttons and analog stick have been set for the RGB10.\ndArkos will now be restarted." >> /dev/tty1
 				                sleep 5
 				                sudo reboot
 			                    ;;
                           "10)") sudo cp /boot/rk3326-odroidgo2-linux-v11.dtb.rgb10s /boot/rk3326-odroidgo2-linux-v11.dtb
-			                     printf "The analog stick has been set for the RGB10s.\nArkos will now be restarted." >> /dev/tty1
+			                     printf "The analog stick has been set for the RGB10s.\ndArkos will now be restarted." >> /dev/tty1
 				                 sleep 5
 				                 sudo reboot
 			                     ;;

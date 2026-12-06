@@ -41,15 +41,21 @@ else
       # Setting SPK disables the ext amp GPIO, cutting audio.
       amixer -q sset 'Playback Path' HP
     elif [ "$(cat /home/ark/.config/.DEVICE)" != "A10MINI" ]; then
-      amixer -q sset 'Playback Path' SPK
-    else
       amixer -q sset 'Playback Path' SPK_HP
+    else
+      amixer -q sset 'Playback Path' SPK
     fi
   fi
   if [ -f "/var/local/asound.state" ]
   then
       /usr/sbin/alsactl restore -f /var/local/asound.state
 	  sudo rm -f /var/local/asound.state
+  fi
+  if [ "$(cat /home/ark/.config/.DEVICE)" == "MINILOONG" ] && [ ! -f "/home/ark/.config/.SPKTOGGLE" ]; then
+   sleep 5
+   amixer -q sset 'Playback Path' RCV
+   amixer -q sset 'Playback Path' SPK
+   touch /home/ark/.config/.SPKTOGGLE
   fi
 fi
 

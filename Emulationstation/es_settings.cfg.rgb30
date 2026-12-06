@@ -16,9 +16,9 @@
 <string name="ScreenSaverGameInfo" value="always" />
 <string name="Sega Saturn.emulator" value="standalone-nobios" />
 <string name="SlideshowScreenSaverBackgroundAudioFile" value="/home/ark/.emulationstation/slideshow/audio/slideshow_bg.wav" />
+<string name="SortSystems" value="alpha" />
 <string name="ThemeRegionName" value="" />
 <string name="ThemeSet" value="es-theme-sagabox" />
 <string name="TransitionStyle" value="instant" />
 <string name="amiga.emulator" value="retroarch" />
-<string name="ppsspp.emulator" value="standalone" />
 <string name="subset.fullscreenfix" value="RGB30" />

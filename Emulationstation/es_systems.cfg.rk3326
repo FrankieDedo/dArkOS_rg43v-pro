@@ -499,7 +499,7 @@
 		<fullname>Atari 800</fullname>
 		<path>/roms/atari800/</path>
 		<extension>.car .CAR .xex .XEX .atx .ATX .bin .BIN .atr .ATR .rom .ROM .zip .ZIP .7z .7Z</extension>
-		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/retroarch --config /home/ark/.config/retroarch/config/Atari800/retroarch_A800.cfg -L /home/ark/.config/retroarch/cores/atari800_libretro.so %ROM%; sudo perfnorm</command>
+		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/retroarch -L /home/ark/.config/retroarch/cores/atari800_libretro.so %ROM%; sudo perfnorm</command>
 		<platform>atari800</platform>
 		<theme>atari800</theme>
 		<manufacturer>Atari</manufacturer>
@@ -583,7 +583,7 @@
 		<fullname>Atari XEGS</fullname>
 		<path>/roms/atarixegs/</path>
 		<extension>.car .CAR .xex .XEX .atx .ATX .bin .BIN .atr .ATR .rom .ROM .zip .ZIP .7z .7Z</extension>
-		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/retroarch --config /home/ark/.config/retroarch/config/Atari800/retroarch_XEGS.cfg -L /home/ark/.config/retroarch/cores/atari800_libretro.so %ROM%; sudo perfnorm</command>
+		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/retroarch -L /home/ark/.config/retroarch/cores/atari800_libretro.so %ROM%; sudo perfnorm</command>
 		<platform>atarixe</platform>
 		<theme>atarixegs</theme>
 		<manufacturer>Atari</manufacturer>
@@ -1101,6 +1101,7 @@
 			</emulator>
 			<emulator name="retroarch">
 				<cores>
+					<core>armn64</core>
 					<core>parallel_n64</core>
 					<core>mupen64plus_next</core>
 					<core>mupen64plus</core>
@@ -1198,6 +1199,7 @@
 					<core>sameboy</core>
 					<core>DoubleCherryGB</core>
 					<core>tgbdual</core>
+					<core>armgba</core>
 				</cores>
 			</emulator>
 			<emulator name="mednafen">
@@ -1229,6 +1231,7 @@
 					<core>sameboy</core>
 					<core>DoubleCherryGB</core>
 					<core>tgbdual</core>
+					<core>armgba</core>
 				</cores>
 			</emulator>
 			<emulator name="mednafen">
@@ -1260,6 +1263,7 @@
 					<core>vbam</core>
 					<core>vba_next</core>
 					<core>gpsp</core>
+					<core>armgba</core>
 				</cores>
 			</emulator>
 			<emulator name="retroarch32">
@@ -1311,7 +1315,13 @@
 		<fullname>NDS</fullname>
 		<path>/roms/nds/</path>
 		<extension>.7z .7Z .nds .NDS .zip .ZIP</extension>
-		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/drastic.sh %ROM%; sudo perfnorm</command>
+		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/nds.sh %EMULATOR% %ROM%; sudo perfnorm</command>
+		<emulators>
+			<emulator name="drastic">
+			</emulator>
+			<emulator name="dsperate">
+			</emulator>
+		</emulators>
 		<platform>nds</platform>
 		<theme>nds</theme>
 		<manufacturer>Nintendo</manufacturer>
@@ -1515,12 +1525,14 @@
 		      </emulator>
 			<emulator name="retroarch32">
 				<cores>
+					<core>yabadabadoo</core>
 					<core>yabasanshiro</core>
 					<core>yabause</core>
 				</cores>
 			</emulator>
 			<emulator name="retrorun32">
 				<cores>
+					<core>yabadabadoo</core>
 					<core>yabasanshiro</core>
 				</cores>
 			</emulator>
@@ -2513,6 +2525,18 @@
 		<hardware>console</hardware>
 	</system>
 	<system>
+		<name>zeebo</name>
+		<fullname>Zeebo</fullname>
+		<path>/roms/zeebo</path>
+		<extension>.7z .7Z .mod .MOD .zip .ZIP</extension>
+		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/retroarch -L /home/ark/.config/retroarch/cores/zeebx_libretro.so %ROM%; sudo perfnorm</command>
+		<platform>zeebo</platform>
+		<theme>zeebo</theme>
+		<manufacturer>Zeebo</manufacturer>
+		<release>2009</release>
+		<hardware>console</hardware>
+	</system>
+	<system>
 		<name>videos</name>
 		<fullname>Movies</fullname>
 		<path>/roms/movies/</path>
@@ -2522,6 +2546,18 @@
 		<theme>vhs</theme>
 		<manufacturer>Various</manufacturer>
 		<release>unknown</release>
+	</system>
+	<system>
+		<name>gamate</name>
+		<fullname>Gamate</fullname>
+		<path>/roms/gamate/</path>
+		<extension>.bin .BIN .gam .GAM</extension>
+		<command>sudo perfmax %GOVERNOR% %ROM%; nice -n -19 /usr/local/bin/retroarch -L /home/ark/.config/retroarch/cores/superwhizkid_libretro.so %ROM%; sudo perfnorm</command>
+		<platform>gamate</platform>
+		<theme>gamate</theme>
+		<manufacturer>Bitcorp</manufacturer>
+		<release>1990</release>
+		<hardware>handheld</hardware>
 	</system>
 	<system>
 		<name>retroarch</name>

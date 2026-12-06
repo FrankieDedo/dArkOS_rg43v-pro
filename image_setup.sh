@@ -23,6 +23,9 @@ else
   git clone --depth=1 https://github.com/christianhaitian/u-boot-${CHIPSET}
 fi
 cd u-boot-${CHIPSET}
+if [ "$UNIT" == "a10mini" ]; then
+  sed -i 's/rk3326_ddr_333MHz_v1\.10\.bin/rk3326_ddr_333MHz_v2.12.bin/' make.sh
+fi
 ./make.sh odroidgoa
 
 dd if="sd_fuse/idbloader.img" of="../${DISK}" bs=512 seek=64 conv=sync,noerror,notrunc
@@ -30,6 +33,10 @@ dd if="sd_fuse/uboot.img" of="../${DISK}" bs=512 seek=16384 conv=sync,noerror,no
 dd if="sd_fuse/trust.img" of="../${DISK}" bs=512 seek=24576 conv=sync,noerror,notrunc
 if [ "$UNIT" == "rg351mp" ] || [ "$UNIT" == "g350" ] || [ "$UNIT" == "a10mini" ]; then
   cp arch/arm/dts/${UNIT}-uboot.dtb /tmp/
+fi
+if [[ "$UNIT" == *"a10mini"* ]]; then
+  mkdir -p /tmp/a10miniv4/
+  cp arch/arm/dts/${UNIT}v4-uboot.dtb /tmp/a10miniv4/.
 fi
 cd ..
 rm -rf u-boot-${CHIPSET}

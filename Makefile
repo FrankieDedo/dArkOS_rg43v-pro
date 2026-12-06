@@ -24,9 +24,20 @@ ifeq ($(DEBIAN_CODE_NAME),)
   $(error DEBIAN_CODE_NAME is not set. Please run with DEBIAN_CODE_NAME=suite (e.g., trixie))
 endif
 
-
 all:
-	@echo "Please specify a valid build target: make rgb10 or make rg353m"
+	$(info dArkOS will be built using the $(DEBIAN_CODE_NAME) release of Debian.)
+	$(info debian building caching enabled? ${ENABLE_CACHE})
+	$(info adding armhf 32bit userspace? ${BUILD_ARMHF})
+	$(info adding bluetooth support? ${BUILD_BLUEALSA})
+	@sleep 5
+	./build_a10mini.sh
+	./build_rg351mp.sh
+	./build_rgb10.sh
+	./build_miniloong.sh
+	./build_rgb20pro.sh
+	./build_rgb30.sh
+	./build_rg353m.sh
+	./build_rg503.sh
 
 a10mini:
 	$(info dArkOS will be built using the $(DEBIAN_CODE_NAME) release of Debian.)
@@ -35,12 +46,13 @@ a10mini:
 	@sleep 5
 	./build_a10mini.sh
 
-g350:
+miniloong:
 	$(info dArkOS will be built using the $(DEBIAN_CODE_NAME) release of Debian.)
 	$(info debian building caching enabled? ${ENABLE_CACHE})
 	$(info adding armhf 32bit userspace? ${BUILD_ARMHF})
+	$(info adding bluetooth support? ${BUILD_BLUEALSA})
 	@sleep 5
-	./build_g350.sh
+	./build_miniloong.sh
 
 rgb10:
 	$(info dArkOS will be built using the $(DEBIAN_CODE_NAME) release of Debian.)
@@ -72,21 +84,13 @@ rg351mp:
 	@sleep 5
 	./build_rg351mp.sh
 
-rg353m:
+rg353:
 	$(info dArkOS will be built using the $(DEBIAN_CODE_NAME) release of Debian.)
 	$(info debian building caching enabled? ${ENABLE_CACHE})
 	$(info adding armhf 32bit userspace? ${BUILD_ARMHF})
 	$(info adding bluetooth support? ${BUILD_BLUEALSA})
 	@sleep 5
 	./build_rg353m.sh
-
-rg353v:
-	$(info dArkOS will be built using the $(DEBIAN_CODE_NAME) release of Debian.)
-	$(info debian building caching enabled? ${ENABLE_CACHE})
-	$(info adding armhf 32bit userspace? ${BUILD_ARMHF})
-	$(info adding bluetooth support? ${BUILD_BLUEALSA})
-	@sleep 5
-	./build_rg353v.sh
 
 rg503:
 	$(info dArkOS will be built using the $(DEBIAN_CODE_NAME) release of Debian.)
@@ -95,14 +99,6 @@ rg503:
 	$(info adding bluetooth support? ${BUILD_BLUEALSA})
 	@sleep 5
 	./build_rg503.sh
-
-rk2023:
-	$(info dArkOS will be built using the $(DEBIAN_CODE_NAME) release of Debian.)
-	$(info debian building caching enabled? ${ENABLE_CACHE})
-	$(info adding armhf 32bit userspace? ${BUILD_ARMHF})
-	$(info adding bluetooth support? ${BUILD_BLUEALSA})
-	@sleep 5
-	./build_rk2023.sh
 
 rg43h:
 	$(info dArkOS will be built using the $(DEBIAN_CODE_NAME) release of Debian.)
@@ -144,7 +140,7 @@ clean:
 	sudo rm -rf Arkbuild Arkbuild32 Arkbuild-final arkos_* main mnt odroidgoA-4.4.y ArkOS_* rg351 wget-*
 	# Remove stale kernel .config so defconfig is regenerated on next build
 	rm -f kernel_rk3562/.config
-	while losetup -a | grep -m 1 ArkOS; do sudo losetup -d "$$(losetup -a | grep ArkOS | cut -d ':' -f 1)"; done
+	for devlo in $$(losetup -a | grep -F "($$(pwd)/" | cut -d ':' -f 1); do sudo losetup -d "$$devlo" || echo "Skipping $$devlo (still in use)"; done
 	@echo "Done!"
 
 clean_devenv:

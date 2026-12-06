@@ -4,12 +4,24 @@ exports.sh
 # Build outputs and caches
 Arkbuild/
 Arkbuild32/
+Ark_devenv/
+Ark_devenv32/
 Arkbuild_ccache/
 Arkbuild_package_cache/
+ArkOS_File_System.img
 build.log
 build.log.*
+builddevenv.log
+*.log
+.log.*
 dArkOS_*_trixie_*.img
 dArkOS_*_trixie_*.img.7z*
+*.img
+.img.*
+mnt/
+odroidgoA-4.4.y/
+rg351/
+wget-log*
 
 # Mali tarball extraction artifacts
 BSP/mali/

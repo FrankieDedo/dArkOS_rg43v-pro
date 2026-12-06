@@ -36,7 +36,7 @@ else
 	  -Dlibrga_demo=false &&
 	  ninja -C rkrga_build install &&
 	  cp -av rkrga_build/librga.so* /usr/lib/aarch64-linux-gnu/ &&
-	  git clone --depth=1 https://github.com/nyanmisaka/ffmpeg-rockchip.git -b 7.1 ffmpeg &&
+	  git clone --depth=1 https://github.com/christianhaitian/ffmpeg-rockchip.git -b 7.1 ffmpeg &&
 	  cd ffmpeg &&
 	  rm -f /usr/lib/aarch64-linux-gnu/librga.so.2.0.0 /usr/lib/aarch64-linux-gnu/librga.so.2 /usr/lib/aarch64-linux-gnu/librga.so &&
 	  rm -rf /usr/local/include/rga &&

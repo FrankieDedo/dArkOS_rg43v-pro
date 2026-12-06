@@ -97,7 +97,7 @@ sudo cp amiga/amiga.sh Arkbuild/usr/local/bin/
 
 #Generate fstab to be used after EASYROMS expansion
 if [ "$ROOT_FILESYSTEM_FORMAT" == "btrfs" ]; then
-  ROOT_FILESYSTEM_MOUNT_OPTIONS="${ROOT_FILESYSTEM_MOUNT_OPTIONS},ssd_spread"
+  ROOT_FILESYSTEM_MOUNT_OPTIONS="${ROOT_FILESYSTEM_MOUNT_OPTIONS}"
 fi
 cat <<EOF | sudo tee ${mountpoint}/fstab.exfat
 LABEL=ROOTFS / ${ROOT_FILESYSTEM_FORMAT} ${ROOT_FILESYSTEM_MOUNT_OPTIONS} 0 0
@@ -182,6 +182,10 @@ echo -e "Generating 20-usb-alsa.rules udev for usb dac support"
 echo -e "KERNEL==\"controlC[0-9]*\", DRIVERS==\"usb\", SYMLINK=\"snd/controlC7\"" | sudo tee Arkbuild/etc/udev/rules.d/20-usb-alsa.rules
 sudo chroot Arkbuild/ bash -c "(crontab -l 2>/dev/null; echo \"@reboot /usr/local/bin/checknswitchforusbdac.sh &\") | crontab -"
 
+# Raise read-ahead to 512KB for sd cards
+echo -e "Generating 60-darkos-readahead.rules"
+echo -e "ACTION==\"add|change\", KERNEL==\"sd[a-z]*|mmcblk[0-9]*\", ATTR{queue/rotational}==\"0\", ATTR{queue/read_ahead_kb}=\"512\"" | sudo tee Arkbuild/etc/udev/rules.d/60-darkos-readahead.rules
+
 # Fix LEDs on A10 Mini to default to the nice dim blue light while powered on
 if [[ "$UNIT" == "a10mini" ]]; then
   sudo chroot Arkbuild/ bash -c "(crontab -l 2>/dev/null; echo \"@reboot /usr/local/bin/fix_power_led &\") | crontab -"
@@ -211,6 +215,8 @@ sudo cp scripts/processcheck.sh Arkbuild/usr/local/bin/
 sudo cp scripts/autosuspend.service Arkbuild/etc/systemd/system/
 sudo chroot Arkbuild/ bash -c "pip install --break-system-packages --root-user-action ignore inputs"
 sudo chroot Arkbuild/ bash -c "systemctl disable autosuspend"
+sudo cp scripts/wifi_importer.service Arkbuild/etc/systemd/system/
+sudo chroot Arkbuild/ bash -c "systemctl enable wifi_importer"
 sudo cp scripts/keystroke.py Arkbuild/usr/local/bin/
 sudo cp scripts/b2.sh Arkbuild/usr/local/bin/
 sudo cp scripts/freej2me.sh Arkbuild/usr/local/bin/
@@ -277,9 +283,15 @@ sudo chmod 777 Arkbuild/usr/local/bin/*
 sudo rm -rf Arkbuild/etc/emulationstation/themes/
 sudo chroot Arkbuild/ bash -c "ln -sfv /roms/themes/ /etc/emulationstation/themes"
 
+# Also expose /roms2/themes via the user themes path so ES picks up themes
+# from the second SD card in SD2-for-Roms mode (dangles harmlessly otherwise).
+if [[ "$UNIT" != *"rgb10"* ]] && [[ "$UNIT" != "rk2020" ]] && [[ "$UNIT" != *"oga"* ]]; then
+  sudo chroot Arkbuild/ bash -c "ln -sfv /roms2/themes/ /home/ark/.emulationstation/themes"
+fi
+
 # Link music folder to /roms/bgmusic
-sudo rm -rf Arkbuild/etc/emulationstation/music/
-sudo chroot Arkbuild/ bash -c "ln -sfv /roms/bgmusic/ /etc/emulationstation/music"
+sudo rm -rf Arkbuild/home/ark/.emulationstation/music
+sudo chroot Arkbuild/ bash -c "ln -sfv /roms/bgmusic/ /home/ark/.emulationstation/music"
 
 # Set launchimage to PIC mode
 sudo chroot Arkbuild/ touch /home/ark/.config/.GameLoadingIModePIC
@@ -384,14 +396,18 @@ sudo git clone --depth=1 https://github.com/Jetup13/es-theme-switch.git Arkbuild
 sudo git clone --depth=1 https://github.com/dani7959/es-theme-replica.git Arkbuild/tempthemes/es-theme-replica
 
 sync
-sudo umount -l ${mountpoint}
-sudo losetup -d ${LOOP_BOOT}
+#if [[ "$UNIT" != *"a10mini"* ]]; then
+  sudo umount -l ${mountpoint}
+  sudo losetup -d ${LOOP_BOOT}
+#fi
 
 # Format rootfs partition in final image
 ROOTFS_PART_OFFSET=$((STORAGE_PART_START * 512))
 LOOP_ROOTFS=$(sudo losetup --find --show --offset ${ROOTFS_PART_OFFSET} ${DISK})
 sudo mkfs.${ROOT_FILESYSTEM_FORMAT} ${ROOT_FILESYSTEM_FORMAT_PARAMETERS} ${LOOP_ROOTFS}
-sudo losetup -d ${LOOP_ROOTFS}
+#if [[ "$UNIT" != *"a10mini"* ]]; then
+  sudo losetup -d ${LOOP_ROOTFS}
+#fi
 
 # Format ROMS partition in final image
 ROM_PART_OFFSET=$((ROM_PART_START * 512))
@@ -458,6 +474,9 @@ sudo wget -t 3 -T 60 --no-check-certificate https://www.lexaloffle.com/bbs/cpost
 # Copy default game launch images
 sudo cp launchimages/loading.ascii.${UNIT} ${fat32_mountpoint}/launchimages/loading.ascii
 sudo cp launchimages/loading.jpg.${UNIT} ${fat32_mountpoint}/launchimages/loading.jpg
+
+# Copy default shutdown launch image
+sudo cp shutdownimages/bye.gif ${fat32_mountpoint}/shutdownimages/
 
 # Copy various tools to roms folders
 sudo cp -a ecwolf/Scan* ${fat32_mountpoint}/wolf/

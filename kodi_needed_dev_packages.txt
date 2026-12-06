@@ -68,6 +68,7 @@ libogg-dev
 libplist-2.0-4
 libplist-dev
 libpng-dev
+libpostproc-dev
 libpulse-dev
 libp8-platform-dev
 libshairplay0
@@ -78,6 +79,8 @@ libspdlog1.15
 libspdlog-dev
 libsqlite3-dev
 libssl-dev
+libswscale-dev
+libswresample-dev
 libtag2
 libtag-dev
 libtiff5-dev

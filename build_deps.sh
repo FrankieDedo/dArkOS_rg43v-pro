@@ -12,21 +12,26 @@ else
   CHROOT_DIR="Arkbuild"
 fi
 
-# Install additional needed packages and protect them from autoremove
+# Install additional needed packages and protect them from autoremove.
+# Collected into one list first: install_package and protect_package both take a
+# list, and one apt transaction under qemu costs far less than 94 of them.
+NEEDED_PACKAGES=()
 while read NEEDED_PACKAGE; do
-  if [[ ! "$NEEDED_PACKAGE" =~ ^# ]]; then
-    install_package $BIT "${NEEDED_PACKAGE}"
-    protect_package $BIT "${NEEDED_PACKAGE}"
+  if [[ ! "$NEEDED_PACKAGE" =~ ^# ]] && [ -n "${NEEDED_PACKAGE}" ]; then
+    NEEDED_PACKAGES+=( "${NEEDED_PACKAGE}" )
   fi
 done <needed_packages.txt
+install_package $BIT "${NEEDED_PACKAGES[@]}"
+protect_package $BIT "${NEEDED_PACKAGES[@]}"
 
 # Install build dependencies
+NEEDED_DEV_PACKAGES=()
 while read NEEDED_DEV_PACKAGE; do
-  if [[ ! "$NEEDED_DEV_PACKAGE" =~ ^# ]]; then
-    install_package $BIT "${NEEDED_DEV_PACKAGE}"
-    #protect_package $BIT "${NEEDED_DEV_PACKAGE}"
+  if [[ ! "$NEEDED_DEV_PACKAGE" =~ ^# ]] && [ -n "${NEEDED_DEV_PACKAGE}" ]; then
+    NEEDED_DEV_PACKAGES+=( "${NEEDED_DEV_PACKAGE}" )
   fi
 done <needed_dev_packages.txt
+install_package $BIT "${NEEDED_DEV_PACKAGES[@]}"
 
 # Default gcc and g++ to version 12 if gcc is newer than 12
 GCC_VERSION=`sudo chroot ${CHROOT_DIR}/ bash -c "gcc --version | head -n 1 | awk '{print $3}' | cut -d' ' -f3 | cut -d'.' -f1"`
@@ -98,7 +103,7 @@ do
     # output filename with -O — without it, wget appends .1 if a stale file
     # is present and the subsequent mv silently fails, leaving libEGL.so
     # dangling and breaking the libgo2 + EmulationStation build downstream.
-    wget -t 3 -T 60 --no-check-certificate -O ${MALI_BLOB} https://github.com/christianhaitian/${CORE_BUILDS_CHIPSET}_core_builds/raw/refs/heads/master/mali/${FOLDER}/${MALI_BLOB}
+    wget --retry-connrefused --retry-on-http-error=429 --waitretry=20 -t 65 -T 60 --no-check-certificate -O ${MALI_BLOB} https://github.com/christianhaitian/${CORE_BUILDS_CHIPSET}_core_builds/raw/refs/heads/master/mali/${FOLDER}/${MALI_BLOB}
     sudo mv ${MALI_BLOB} Arkbuild/usr/lib/${ARCHITECTURE}/.
     (
       cd Arkbuild/usr/lib/${ARCHITECTURE}
@@ -109,14 +114,14 @@ do
   # Create EGL/GLES/GBM symlinks - use subshell to preserve cwd
   (
     cd Arkbuild/usr/lib/${ARCHITECTURE}
-    for LIB in libEGL.so libEGL.so.1 libEGL.so.1.1.0 libGLES_CM.so libGLES_CM.so.1 libGLESv1_CM.so libGLESv1_CM.so.1 libGLESv1_CM.so.1.1.0 libGLESv2.so libGLESv2.so.2 libGLESv2.so.2.0.0 libGLESv2.so.2.1.0 libGLESv3.so libGLESv3.so.3 libgbm.so libgbm.so.1 libgbm.so.1.0.0 libmali.so libmali.so.1 libMaliOpenCL.so libOpenCL.so libwayland-egl.so libwayland-egl.so.1 libwayland-egl.so.1.0.0
+    for LIB in libEGL.so libEGL.so.1 libEGL.so.1.1.0 libGLES_CM.so libGLES_CM.so.1 libGLESv1_CM.so libGLESv1_CM.so.1 libGLESv1_CM.so.1.1.0 libGLESv2.so libGLESv2.so.2 libGLESv2.so.2.0.0 libGLESv2.so.2.1.0 libGLESv3.so libGLESv3.so.3 libgbm.so libgbm.so.1 libgbm.so.1.0.0 libmali.so libmali.so.1 libMaliOpenCL.so libwayland-egl.so libwayland-egl.so.1 libwayland-egl.so.1.0.0
     do
       sudo rm -fv ${LIB}
       sudo ln -sfv libMali.so ${LIB}
     done
   )
 done
-sudo chroot Arkbuild/ ldconfig
+sudo chroot Arkbuild/ ldconfig -X
 
 # EmulationStation uses the system Mali (g29p1) like every other app — g29p1's
 # GLES 1.0 glDrawArrays works, so the old g24p0+g13p0 dual-blob hack (a separate
@@ -159,10 +164,11 @@ if [ "$CHIPSET" == "rk3562" ]; then
          BSP/librga/include/GrallocOps.h BSP/librga/include/RockchipRgaMacro.h \
          ${CHROOT_DIR}/usr/local/include/rga/
 else
-  # Build and install christianhaitian's librga (works for RK3326/RK3566)
-  sudo chroot ${CHROOT_DIR}/ bash -c "cd /home/ark &&
+  # Build and install librga
+  sudo chroot ${CHROOT_DIR}/ bash -c "source /root/.bashrc && cd /home/ark &&
     git clone https://github.com/christianhaitian/linux-rga.git &&
     cd linux-rga &&
+    git checkout 1fc02d56d97041c86f01bc1284b7971c6098c5fb &&
     meson build && cd build &&
     meson compile &&
     cp -r librga.so* /usr/lib/${ARCH}/ &&
@@ -173,7 +179,7 @@ else
 fi
 
 # Build and install libgo2
-sudo chroot ${CHROOT_DIR}/ bash -c "cd /home/ark &&
+sudo chroot ${CHROOT_DIR}/ bash -c "source /root/.bashrc && cd /home/ark &&
   git clone https://github.com/OtherCrashOverride/libgo2.git &&
   cd libgo2 &&
   premake4 gmake &&
