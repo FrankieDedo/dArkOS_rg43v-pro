@@ -72,9 +72,14 @@ jobs:
         id: build
         run: |
           set +e
-          sudo chown -R "$USER" Arkbuild_package_cache Arkbuild_ccache 2>/dev/null
-          timeout --kill-after=3m "${BUILD_MINUTES}m" make rg43h
+          # The build scripts expect the host user to own Arkbuild/home/ark (uid 1000,
+          # the image's `ark` user), as on the maintainer's machine. The runner user is
+          # uid 1001, so host-side reads/clones there fail with "Permission denied".
+          # Run the whole build as root instead; let root's git work on any tree.
+          sudo git config --system --add safe.directory '*'
+          sudo timeout --kill-after=3m "${BUILD_MINUTES}m" env "PATH=$PATH" make rg43h
           rc=$?
+          sudo chown -R "$USER" build.log* dArkOS_*.img* 2>/dev/null
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" = "124" ] || [ "$rc" = "137" ]; then
             echo "timed_out=true" >> "$GITHUB_OUTPUT"
