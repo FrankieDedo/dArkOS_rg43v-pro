@@ -20,7 +20,7 @@ on:
       max_attempts:
         description: "Maximum number of chained runs"
         required: false
-        default: "6"
+        default: "15"
 
 permissions:
   contents: write
@@ -164,8 +164,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ATTEMPT: ${{ inputs.attempt || '1' }}
-          MAX_ATTEMPTS: ${{ inputs.max_attempts || '6' }}
+          MAX_ATTEMPTS: ${{ inputs.max_attempts || '15' }}
         run: |
+          # Chains started with the old limit of 6 are raised to the new floor.
+          [ "$MAX_ATTEMPTS" -lt 15 ] && MAX_ATTEMPTS=15
           NEXT=$((ATTEMPT + 1))
           if [ "$NEXT" -gt "$MAX_ATTEMPTS" ]; then
             echo "::error::Reached $MAX_ATTEMPTS chained runs without a finished image."
