@@ -6,7 +6,7 @@ if [ -z $(dpkg --print-foreign-architectures | grep i386) ]; then
   sudo dpkg --add-architecture i386
 fi
 sudo apt -y update
-for NEEDED_TOOL in bc btrfs-progs build-essential bison flex ccache curl debconf-utils debootstrap device-tree-compiler dosfstools e2fsprogs eatmydata gcc gdisk jq lib32stdc++6 libc6-i386 libncurses5-dev libssl-dev lz4 lzop p7zip-full parted patchelf python-is-python3 qemu-user-static zlib1g:i386 xfsprogs
+for NEEDED_TOOL in bc btrfs-progs build-essential bison flex ccache curl debconf-utils debootstrap device-tree-compiler dosfstools e2fsprogs eatmydata gcc gdisk jq lib32stdc++6 libc6-i386 libncurses5-dev libssl-dev lz4 lzop p7zip-full parted patchelf python-is-python3 zlib1g:i386 xfsprogs
 do
   apt list --installed 2>/dev/null | grep -q "$NEEDED_TOOL"
   if [[ $? != "0" ]]; then
@@ -23,12 +23,14 @@ if apt-cache policy qemu-user-static | grep -qE 'Candidate: [0-9]'; then
       verify_action
     fi
 elif apt-cache show qemu-user-binfmt &>/dev/null; then
+    # Newer Debian/Ubuntu (e.g. Ubuntu 26.04) ship the static emulators as
+    # qemu-user; qemu-user-static is only a virtual package there.
     if ! dpkg -s qemu-user qemu-user-binfmt &>/dev/null; then
       sudo apt -y install qemu-user qemu-user-binfmt
       verify_action
-      sudo cp -fv /usr/bin/qemu-aarch64 /usr/bin/qemu-aarch64-static
-	  sudo cp -fv /usr/bin/qemu-arm /usr/bin/qemu-arm-static
     fi
+    [ -f /usr/bin/qemu-aarch64-static ] || sudo cp -fv /usr/bin/qemu-aarch64 /usr/bin/qemu-aarch64-static
+    [ -f /usr/bin/qemu-arm-static ] || sudo cp -fv /usr/bin/qemu-arm /usr/bin/qemu-arm-static
 else
     echo "ERROR: No supported QEMU user emulation package found."
     exit 1
